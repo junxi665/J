@@ -499,7 +499,7 @@ export class MiasmaGameEngine {
     this.scene.add(this.tireMarkMesh);
 
     // Subtle cool-amber interior instrument bounce light so sculpted steering wheel gleams
-    this.ambientBounce = new THREE.PointLight(0xd4b488, 0.42, 3.2);
+    this.ambientBounce = new THREE.PointLight(0xd4b488, 0.72, 3.8);
     this.ambientBounce.position.set(-0.08, 0.04, -0.45);
     this.playerRig.add(this.ambientBounce);
 
@@ -1274,8 +1274,8 @@ export class MiasmaGameEngine {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
       // Driver-eye camera sits inside the original R35 GLB cabin, not the legacy generated cockpit.
       // Keep the driver's left-side mirror in view while raising the eye above the dashboard.
-      this.mainCamera.position.set(-0.34 + sx * 0.25, 0.12 + sy * 0.16, 0.08);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.06, -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.position.set(-0.34 + sx * 0.25, 0.20 + sy * 0.16, 0.42);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.045, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
