@@ -1,0 +1,1667 @@
+import * as THREE from 'three';
+import { HorrorAudioEngine } from './audio';
+import {
+  buildClingerMonster,
+  buildCockpit,
+  buildPickupMesh,
+  buildPlayerGtCar,
+  buildRivalCar,
+  buildRoadStalker,
+  buildWorldTrack,
+  type CockpitRig,
+  type LampPosition,
+  type PlayerCarRig,
+  type RivalRig,
+} from './models';
+import {
+  applySideswipe,
+  buildHudSnapshot,
+  clearOneShotInput,
+  createEmptyInput,
+  createInitialState,
+  fireWeapon,
+  requestManualReset,
+  selectWeapon,
+  stepSimulation,
+  triggerWiperPulse,
+} from './simulation';
+import { createProceduralTextures, type ProceduralTexturePack } from './textures';
+import { sampleTrack, trackToWorld } from './track';
+import type { CameraViewMode, GameEvent, GamePhase, GameState, HudSnapshot, InputState, WeaponId } from './types';
+
+interface ParticleSlot {
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  maxLife: number;
+  scale: number;
+  color: THREE.Color;
+}
+
+const PARTICLE_COUNT = 120;
+const TRACER_COUNT = 18;
+const CASING_COUNT = 24;
+const EXPLOSION_COUNT = 6;
+const _tmpVec = new THREE.Vector3();
+const _tmpTarget = new THREE.Vector3();
+const _tmpRight = new THREE.Vector3();
+const _tmpDummy = new THREE.Object3D();
+const _tmpColor = new THREE.Color();
+
+interface TracerSlot {
+  active: boolean;
+  mesh: THREE.Mesh;
+  life: number;
+  maxLife: number;
+  start: THREE.Vector3;
+  end: THREE.Vector3;
+}
+
+interface CasingSlot {
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  rx: number;
+  rz: number;
+  life: number;
+}
+
+interface ExplosionSlot {
+  active: boolean;
+  group: THREE.Group;
+  core: THREE.Mesh;
+  ring: THREE.Mesh;
+  life: number;
+  maxLife: number;
+}
+
+export interface MirrorBounds {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export class MiasmaGameEngine {
+  private container: HTMLElement;
+  private onHudUpdate: (snapshot: HudSnapshot) => void;
+  private onPhaseChange: (phase: GamePhase) => void;
+  private getMirrorBounds: () => MirrorBounds | null;
+
+  private renderer!: THREE.WebGLRenderer;
+  private scene!: THREE.Scene;
+  private mainCamera!: THREE.PerspectiveCamera;
+  private rearCamera!: THREE.PerspectiveCamera;
+  private pmremGenerator!: THREE.PMREMGenerator;
+  private textures!: ProceduralTexturePack;
+  private audio = new HorrorAudioEngine();
+  private isSoftwareGl = false;
+
+  private playerRig = new THREE.Group();
+  private cockpit!: CockpitRig;
+  private playerCar!: PlayerCarRig;
+  private cameraMode: CameraViewMode = 'chase';
+  private headlightLeft!: THREE.SpotLight;
+  private headlightRight!: THREE.SpotLight;
+  private headlightTarget = new THREE.Object3D();
+  private muzzleLight!: THREE.PointLight;
+  private ambientBounce!: THREE.PointLight;
+  private hemiLight!: THREE.HemisphereLight;
+  private lampPositions: LampPosition[] = [];
+  private lampLightPool: THREE.PointLight[] = [];
+  private rivalTailLight!: THREE.PointLight;
+  private ghostInMirror!: THREE.Group;
+  private lightningCooldown = 12;
+  private lightningTimer = 0;
+  private baseFogColor = new THREE.Color(0x0c1626);
+  private flashFogColor = new THREE.Color(0x2a405e);
+  private scratchColor = new THREE.Color();
+
+  private clinger!: ReturnType<typeof buildClingerMonster>;
+  private rivalRigs = new Map<string, RivalRig>();
+  private stalkerMeshes: THREE.Group[] = [];
+  private pickupMeshes: THREE.Group[] = [];
+
+  private particleMesh!: THREE.InstancedMesh;
+  private particles: ParticleSlot[] = [];
+  private particleCursor = 0;
+
+  private tracers: TracerSlot[] = [];
+  private tracerCursor = 0;
+  private casingMesh!: THREE.InstancedMesh;
+  private casings: CasingSlot[] = [];
+  private casingCursor = 0;
+  private explosions: ExplosionSlot[] = [];
+  private explosionCursor = 0;
+
+  private skyDome!: THREE.Mesh;
+  private cloudVeil!: THREE.Mesh;
+  private tireMarkMesh!: THREE.InstancedMesh;
+  private tireMarkCursor = 0;
+  private tireMarkAcc = 0;
+
+  private rainMesh!: THREE.InstancedMesh;
+  private rainDrops: Array<{ x: number; y: number; z: number; groundY: number; onRoad: boolean; speed: number }> = [];
+  private rainSplashMesh!: THREE.InstancedMesh;
+  private rainSplashes: Array<{ active: boolean; x: number; y: number; z: number; life: number; maxLife: number; scale: number }> = [];
+  private splashCursor = 0;
+
+  private state: GameState = createInitialState('title');
+  private input: InputState = createEmptyInput();
+  private frameId = 0;
+  private lastTime = 0;
+  private hudEmitAcc = 0;
+  private disposed = false;
+  private wheelSpin = 0;
+  private smoothedSteer = 0;
+  private smoothedPitch = 0;
+  private smoothedRoll = 0;
+  private smoothedCamX = 0;
+  private onCameraModeChange?: (mode: CameraViewMode) => void;
+
+  constructor(
+    container: HTMLElement,
+    onHudUpdate: (snapshot: HudSnapshot) => void,
+    onPhaseChange: (phase: GamePhase) => void,
+    getMirrorBounds: () => MirrorBounds | null,
+    autostart = false,
+    onCameraModeChange?: (mode: CameraViewMode) => void
+  ) {
+    this.container = container;
+    this.onHudUpdate = onHudUpdate;
+    this.onPhaseChange = onPhaseChange;
+    this.getMirrorBounds = getMirrorBounds;
+    this.onCameraModeChange = onCameraModeChange;
+
+    this.initRenderer();
+    this.initScene();
+    this.initEvents();
+
+    if (autostart) {
+      this.startGame();
+    } else {
+      this.syncBodyState('title');
+      this.emitHud();
+    }
+
+    this.lastTime = performance.now();
+    this.tick();
+  }
+
+  private detectSoftwareWebGL(): boolean {
+    try {
+      const probe = document.createElement('canvas');
+      const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+      if (!gl) return true;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      const gpu = String(gl.getParameter(param) || '');
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    } catch {
+      return true;
+    }
+  }
+
+  private initRenderer(): void {
+    this.isSoftwareGl = this.detectSoftwareWebGL();
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.isSoftwareGl,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.28;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.autoClear = true;
+
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h);
+    this.renderer.domElement.style.display = 'block';
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.container.innerHTML = '';
+    this.container.appendChild(this.renderer.domElement);
+
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    });
+  }
+
+  private initScene(): void {
+    this.scene = new THREE.Scene();
+    const fogColor = 0x0c1626;
+    this.scene.background = new THREE.Color(fogColor);
+    this.scene.fog = new THREE.FogExp2(fogColor, 0.0042);
+
+    this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+    // Rich metropolitan night-expressway specular reflection dome so carbon, clearcoat & glass truly gleam!
+    const nightEnv = new THREE.Scene();
+    nightEnv.background = new THREE.Color(0x101d2e);
+    const skyBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(20, 20, 8.5, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x10141b, side: THREE.BackSide })
+    );
+    skyBand.position.y = 4.5;
+    nightEnv.add(skyBand);
+    // Overhead highway light gantry reflection ribbons (give crisp highlights down GT fenders without washing out asphalt!)
+    for (let li = -1; li <= 1; li++) {
+      const overheadBar = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 22),
+        new THREE.MeshBasicMaterial({ color: li === 0 ? 0x5c6d82 : 0x9b7a4e, side: THREE.DoubleSide })
+      );
+      overheadBar.rotation.x = Math.PI / 2;
+      overheadBar.position.set(li * 6.5, 11.5, 0);
+      nightEnv.add(overheadBar);
+    }
+    // Warm amber & subtle cool skyline horizon reflection strips
+    const leftCity = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 3.8),
+      new THREE.MeshBasicMaterial({ color: 0xb87618, side: THREE.DoubleSide })
+    );
+    leftCity.position.set(-14, 3.2, 0);
+    leftCity.lookAt(0, 1.5, 0);
+    const rightCity = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 3.8),
+      new THREE.MeshBasicMaterial({ color: 0x385270, side: THREE.DoubleSide })
+    );
+    rightCity.position.set(14, 3.2, 0);
+    rightCity.lookAt(0, 1.5, 0);
+    const tailGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 2.2),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
+    );
+    tailGlow.position.set(0, 1.4, -15);
+    nightEnv.add(leftCity, rightCity, tailGlow);
+    this.scene.environment = this.pmremGenerator.fromScene(nightEnv, 0.04).texture;
+
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.mainCamera = new THREE.PerspectiveCamera(68, w / Math.max(1, h), 0.12, 1600);
+    this.rearCamera = new THREE.PerspectiveCamera(56, 3.0, 0.3, 650);
+
+    this.textures = createProceduralTextures(this.renderer.capabilities.getMaxAnisotropy());
+
+    // Moody stormy overcast night sky dome + drifting lower cloud veil (dynamic animated simulation!)
+    this.skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(1180, 24, 16),
+      new THREE.MeshBasicMaterial({
+        map: this.textures.skyMap,
+        side: THREE.BackSide,
+        fog: false,
+      })
+    );
+    this.scene.add(this.skyDome);
+
+    this.cloudVeil = new THREE.Mesh(
+      new THREE.SphereGeometry(1110, 24, 14),
+      new THREE.MeshBasicMaterial({
+        map: this.textures.cloudLayerMap,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      })
+    );
+    this.scene.add(this.cloudVeil);
+
+    // Balanced urban skylight fill vs dark wet bituminous tarmac
+    this.hemiLight = new THREE.HemisphereLight(0x5c7291, 0x16181e, 0.72);
+    this.scene.add(this.hemiLight);
+
+    const moonLight = new THREE.DirectionalLight(0xaad0f5, 0.55);
+    moonLight.position.set(120, 180, -80);
+    if (!this.isSoftwareGl) {
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.set(1024, 1024);
+      moonLight.shadow.bias = -0.0005;
+    }
+    this.scene.add(moonLight);
+
+    // Subtle blood-moon glow disc through the storm clouds
+    const moonSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.glowSprite,
+        color: 0xe2c7be,
+        transparent: true,
+        opacity: 0.48,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      })
+    );
+    moonSprite.position.set(-420, 260, -520);
+    moonSprite.scale.set(180, 180, 1);
+    this.scene.add(moonSprite);
+
+    // Vast dark midnight bay water/ground plane far below elevated viaduct (never clips track!)
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(3200, 3200),
+      new THREE.MeshStandardMaterial({
+        map: this.textures.groundMap,
+        color: 0x0a1320,
+        roughness: 0.92,
+        metalness: 0.08,
+      })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -28;
+    this.scene.add(ground);
+
+    // Procedural highway world with reflector studs, organic pine forest & glowing sodium halos
+    const world = buildWorldTrack(this.textures);
+    this.lampPositions = world.lampPositions;
+    this.scene.add(
+      world.roadMesh,
+      world.guardrailLeft,
+      world.guardrailRight,
+      world.railPosts,
+      world.reflectors,
+      world.treesGroup,
+      world.lampPoles,
+      world.lampArms,
+      world.lampHalos,
+      world.environmentProps,
+      world.mountains,
+      world.tunnels,
+      world.startArch
+    );
+
+    // Pool of 4 recycled dynamic streetlamp PointLights tracking closest highway lamps
+    for (let i = 0; i < 4; i++) {
+      const pl = new THREE.PointLight(0xffb454, 0, 34, 1.55);
+      pl.position.set(0, -100, 0);
+      this.lampLightPool.push(pl);
+      this.scene.add(pl);
+    }
+
+    // Dynamic crimson taillight PointLight illuminating asphalt behind closest rival ahead
+    this.rivalTailLight = new THREE.PointLight(0xff2a2a, 0, 20, 1.7);
+    this.rivalTailLight.position.set(0, -100, 0);
+    this.scene.add(this.rivalTailLight);
+
+    // Player vehicle rig: flagship widebody GT chase car + optional first-person cockpit + headlights + cameras
+    this.cockpit = buildCockpit(this.textures);
+    this.cockpit.group.visible = false;
+    this.playerCar = buildPlayerGtCar(this.textures);
+    this.playerCar.group.position.set(0, -1.27, 0);
+    this.playerRig.add(this.cockpit.group);
+    this.playerRig.add(this.playerCar.group);
+    this.playerRig.add(this.mainCamera);
+    this.mainCamera.position.set(0, 1.05, 6.2);
+
+    // Rearview camera facing +Z (behind the car!)
+    this.rearCamera.position.set(0, 0.56, 2.55);
+    this.rearCamera.lookAt(0, 0.25, 28);
+    this.playerRig.add(this.rearCamera);
+
+    // World-space vertical storm raindrops falling straight down (-Y) and splashing on road impact!
+    const rainCount = 260;
+    const rainGeo = new THREE.BoxGeometry(0.012, 1.35, 0.012);
+    const rainMat = new THREE.MeshBasicMaterial({
+      color: 0xc2dbf2,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    });
+    this.rainMesh = new THREE.InstancedMesh(rainGeo, rainMat, rainCount);
+    this.rainMesh.frustumCulled = false;
+    this.rainMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < rainCount; i++) {
+      const dropS = this.state.player.s + Math.random() * 58;
+      const latD = (Math.random() - 0.5) * 18;
+      const smDrop = sampleTrack(dropS);
+      this.rainDrops.push({
+        x: smDrop.x + smDrop.rx * latD,
+        y: smDrop.y + 1.5 + Math.random() * 14,
+        z: smDrop.z + smDrop.rz * latD,
+        groundY: smDrop.y + 0.068,
+        onRoad: Math.abs(latD) <= 7.8,
+        speed: 24 + Math.random() * 10,
+      });
+    }
+    this.scene.add(this.rainMesh);
+
+    // Wet asphalt raindrop collision splash ripples spawned precisely where raindrops strike asphalt
+    const splashCount = 96;
+    const splashGeo = new THREE.PlaneGeometry(0.28, 0.28);
+    splashGeo.rotateX(-Math.PI / 2);
+    const splashMat = new THREE.MeshBasicMaterial({
+      map: this.textures.rainSplashMap,
+      color: 0xdbeafe,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.rainSplashMesh = new THREE.InstancedMesh(splashGeo, splashMat, splashCount);
+    this.rainSplashMesh.frustumCulled = false;
+    this.rainSplashMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < splashCount; i++) {
+      this.rainSplashes.push({
+        active: false,
+        x: 0,
+        y: -100,
+        z: 0,
+        life: 0,
+        maxLife: 0.28,
+        scale: 1,
+      });
+      _tmpDummy.position.set(0, -100, 0);
+      _tmpDummy.scale.setScalar(0.001);
+      _tmpDummy.updateMatrix();
+      this.rainSplashMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.scene.add(this.rainSplashMesh);
+
+    // Dynamic wet tire tread track decals stamped behind player's rear wheels
+    const tireMarkCount = 180;
+    const tmGeo = new THREE.PlaneGeometry(0.38, 1.75);
+    tmGeo.rotateX(-Math.PI / 2);
+    const tmMat = new THREE.MeshBasicMaterial({
+      map: this.textures.tireMarkMap,
+      color: 0x090b0f,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+    });
+    this.tireMarkMesh = new THREE.InstancedMesh(tmGeo, tmMat, tireMarkCount);
+    this.tireMarkMesh.frustumCulled = false;
+    this.tireMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < tireMarkCount; i++) {
+      _tmpDummy.position.set(0, -100, 0);
+      _tmpDummy.scale.setScalar(0.001);
+      _tmpDummy.updateMatrix();
+      this.tireMarkMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.scene.add(this.tireMarkMesh);
+
+    // Subtle cool-amber interior instrument bounce light so sculpted steering wheel gleams
+    this.ambientBounce = new THREE.PointLight(0xd4b488, 0.42, 3.2);
+    this.ambientBounce.position.set(-0.08, 0.04, -0.45);
+    this.playerRig.add(this.ambientBounce);
+
+    // Dual amber flickering headlights cutting forward through mist
+    this.headlightTarget.position.set(0, -0.5, -28);
+    this.playerRig.add(this.headlightTarget);
+
+    this.headlightLeft = new THREE.SpotLight(0xffd796, 68, 84, 0.54, 0.65, 1.45);
+    this.headlightLeft.position.set(-0.85, -0.4, -2.5);
+    this.headlightLeft.target = this.headlightTarget;
+    this.playerRig.add(this.headlightLeft);
+
+    this.headlightRight = new THREE.SpotLight(0xffd796, 68, 84, 0.54, 0.65, 1.45);
+    this.headlightRight.position.set(0.85, -0.4, -2.5);
+    this.headlightRight.target = this.headlightTarget;
+    this.playerRig.add(this.headlightRight);
+
+    // Brighter dynamic muzzle flash light illuminating wet GT roof, rear wing & road!
+    this.muzzleLight = new THREE.PointLight(0xffb347, 0, 38, 1.4);
+    this.muzzleLight.position.set(0, 0.45, -1.9);
+    this.playerRig.add(this.muzzleLight);
+
+    // Clinger monster anchored on exterior hood/windshield!
+    this.clinger = buildClingerMonster(this.textures);
+    this.clinger.group.visible = false;
+    this.playerRig.add(this.clinger.group);
+
+    // Haunted Phantom Silhouette — ONLY visible inside the Rearview Mirror scissor pass!
+    this.ghostInMirror = new THREE.Group();
+    const gBoneMat = new THREE.MeshBasicMaterial({ color: 0xddd3be, transparent: true, opacity: 0.88 });
+    const gSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 1.05, 8), gBoneMat);
+    gSpine.position.set(0, -0.05, 0);
+    this.ghostInMirror.add(gSpine);
+    for (let i = 0; i < 6; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.28 - Math.abs(i - 2) * 0.025, 0.026, 6, 14), gBoneMat);
+      rib.scale.set(1.15, 0.38, 0.55);
+      rib.rotation.x = Math.PI / 2;
+      rib.position.set(0, 0.32 - i * 0.11, 0);
+      this.ghostInMirror.add(rib);
+    }
+    const gHeadFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.7),
+      new THREE.MeshBasicMaterial({
+        map: this.textures.monsterHeadMap,
+        color: 0xd4cbc2,
+        transparent: true,
+        alphaTest: 0.12,
+        side: THREE.DoubleSide,
+      })
+    );
+    gHeadFace.position.set(0, 0.78, -0.04);
+    this.ghostInMirror.add(gHeadFace);
+    this.ghostInMirror.position.set(0.18, 0.18, 4.2);
+    this.ghostInMirror.visible = false;
+    this.playerRig.add(this.ghostInMirror);
+
+    this.scene.add(this.playerRig);
+
+    // Rival horror cars
+    for (const r of this.state.rivals) {
+      const rig = buildRivalCar(r.aiRole || 'rammer', r.color, r.accentColor, this.textures);
+      this.rivalRigs.set(r.id, rig);
+      this.scene.add(rig.group);
+    }
+
+    // Roadside stalkers
+    for (const st of this.state.stalkers) {
+      const mesh = buildRoadStalker(this.textures);
+      const pos = trackToWorld(st.s, st.d, 0);
+      mesh.position.set(pos.x, pos.y, pos.z);
+      mesh.lookAt(pos.sample.x, pos.y, pos.sample.z);
+      this.stalkerMeshes.push(mesh);
+      this.scene.add(mesh);
+    }
+
+    // Roadside pickups
+    for (const pk of this.state.pickups) {
+      const mesh = buildPickupMesh(pk.kind, this.textures);
+      const pos = trackToWorld(pk.s, pk.d, 0.05);
+      mesh.position.set(pos.x, pos.y, pos.z);
+      this.pickupMeshes.push(mesh);
+      this.scene.add(mesh);
+    }
+
+    // Pooled instanced particle ring buffer (crisp sparks, blood mist, wreck debris)
+    const pGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.particleMesh = new THREE.InstancedMesh(pGeo, pMat, PARTICLE_COUNT);
+    this.particleMesh.frustumCulled = false;
+    this.particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      this.particles.push({
+        active: false,
+        x: 0,
+        y: -100,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        life: 0,
+        maxLife: 1,
+        scale: 0,
+        color: new THREE.Color(0xffffff),
+      });
+      _tmpDummy.position.set(0, -100, 0);
+      _tmpDummy.scale.setScalar(0.001);
+      _tmpDummy.updateMatrix();
+      this.particleMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.scene.add(this.particleMesh);
+
+    // Pool of blazing 3D gun tracer bolts shooting from turret downrange!
+    const tracerGeo = new THREE.BoxGeometry(0.085, 0.085, 1);
+    for (let i = 0; i < TRACER_COUNT; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffd275,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(tracerGeo, mat);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.tracers.push({
+        active: false,
+        mesh,
+        life: 0,
+        maxLife: 0.12,
+        start: new THREE.Vector3(),
+        end: new THREE.Vector3(),
+      });
+    }
+
+    // Pool of spinning ejected golden brass shell casings popping off the turret breech!
+    const cGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.14, 6);
+    const cMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.22, metalness: 0.92 });
+    this.casingMesh = new THREE.InstancedMesh(cGeo, cMat, CASING_COUNT);
+    this.casingMesh.frustumCulled = false;
+    this.casingMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < CASING_COUNT; i++) {
+      this.casings.push({ active: false, x: 0, y: -100, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, life: 0 });
+      _tmpDummy.position.set(0, -100, 0);
+      _tmpDummy.scale.setScalar(0.001);
+      _tmpDummy.updateMatrix();
+      this.casingMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.scene.add(this.casingMesh);
+
+    // Pool of fiery expanding explosion fireballs + shockwave rings for rival kills!
+    const expCoreGeo = new THREE.SphereGeometry(1.1, 12, 10);
+    const expRingGeo = new THREE.RingGeometry(0.7, 1.15, 22);
+    expRingGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < EXPLOSION_COUNT; i++) {
+      const grp = new THREE.Group();
+      grp.visible = false;
+      const core = new THREE.Mesh(
+        expCoreGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0xff8c24,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      const ring = new THREE.Mesh(
+        expRingGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0xffd180,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      grp.add(core, ring);
+      this.scene.add(grp);
+      this.explosions.push({ active: false, group: grp, core, ring, life: 0, maxLife: 0.65 });
+    }
+
+    if (!this.isSoftwareGl) {
+      this.renderer.compile(this.scene, this.mainCamera);
+    }
+  }
+
+  private spawnBurst(x: number, y: number, z: number, colorHex: number, count: number, speed: number): void {
+    for (let i = 0; i < count; i++) {
+      const slot = this.particles[this.particleCursor];
+      this.particleCursor = (this.particleCursor + 1) % PARTICLE_COUNT;
+      slot.active = true;
+      slot.x = x;
+      slot.y = y;
+      slot.z = z;
+      slot.vx = (Math.random() - 0.5) * speed * 1.4;
+      slot.vy = 1.5 + Math.random() * speed * 0.9;
+      slot.vz = (Math.random() - 0.5) * speed * 1.4;
+      slot.life = 0.25 + Math.random() * 0.45;
+      slot.maxLife = slot.life;
+      slot.scale = 0.45 + Math.random() * 0.9;
+      slot.color.setHex(colorHex);
+    }
+  }
+
+  private spawnTracer(isShotgun: boolean): void {
+    const p = this.state.player;
+    const sm = sampleTrack(p.s);
+    const yawWorld = Math.atan2(sm.tx, sm.tz) - p.yawOffset;
+    const fwdX = Math.sin(yawWorld);
+    const fwdZ = Math.cos(yawWorld);
+    const rightX = Math.cos(yawWorld);
+    const rightZ = -Math.sin(yawWorld);
+
+    const baseX = sm.x + sm.rx * p.d;
+    const baseY = sm.y + (this.cameraMode === 'chase' ? 1.44 : 1.05);
+    const baseZ = sm.z + sm.rz * p.d;
+
+    const pellets = isShotgun ? 3 : 1;
+    const dist = isShotgun ? 36 : 58;
+    for (let i = 0; i < pellets; i++) {
+      const slot = this.tracers[this.tracerCursor];
+      this.tracerCursor = (this.tracerCursor + 1) % TRACER_COUNT;
+      const spread = isShotgun ? (i - 1) * 1.45 + (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 0.35;
+      slot.active = true;
+      slot.life = isShotgun ? 0.14 : 0.1;
+      slot.maxLife = slot.life;
+      slot.start.set(baseX + fwdX * 1.4, baseY, baseZ + fwdZ * 1.4);
+      slot.end.set(
+        baseX + fwdX * dist + rightX * spread,
+        baseY - 0.45 + (Math.random() - 0.5) * 0.4,
+        baseZ + fwdZ * dist + rightZ * spread
+      );
+      slot.mesh.visible = true;
+      const mat = slot.mesh.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(isShotgun ? 0xffb347 : 0xfff0a6);
+      mat.opacity = 0.95;
+    }
+
+    // Eject spinning brass casing sideways from turret breech!
+    const cSlot = this.casings[this.casingCursor];
+    this.casingCursor = (this.casingCursor + 1) % CASING_COUNT;
+    cSlot.active = true;
+    cSlot.x = baseX + rightX * 0.4;
+    cSlot.y = baseY + 0.15;
+    cSlot.z = baseZ + rightZ * 0.4;
+    cSlot.vx = rightX * (4.2 + Math.random() * 2.2) - fwdX * 2.2;
+    cSlot.vy = 3.2 + Math.random() * 1.8;
+    cSlot.vz = rightZ * (4.2 + Math.random() * 2.2) - fwdZ * 2.2;
+    cSlot.rx = Math.random() * Math.PI;
+    cSlot.rz = Math.random() * Math.PI;
+    cSlot.life = 0.75;
+  }
+
+  private spawnExplosion(x: number, y: number, z: number): void {
+    const slot = this.explosions[this.explosionCursor];
+    this.explosionCursor = (this.explosionCursor + 1) % EXPLOSION_COUNT;
+    slot.active = true;
+    slot.life = 0.65;
+    slot.maxLife = 0.65;
+    slot.group.position.set(x, y + 0.4, z);
+    slot.group.visible = true;
+    slot.core.scale.setScalar(0.5);
+    slot.ring.scale.setScalar(0.4);
+    this.spawnBurst(x, y + 0.8, z, 0xff7b1f, 26, 18);
+    this.spawnBurst(x, y + 0.4, z, 0xffe066, 14, 13);
+  }
+
+  private handleEvents(events: GameEvent[]): void {
+    const pPos = trackToWorld(this.state.player.s, this.state.player.d, 1.1);
+    for (const ev of events) {
+      this.audio.playEvent(ev);
+      if (ev.type === 'collision_heavy' || ev.type === 'collision_scrape' || ev.type === 'wall_crash') {
+        this.spawnBurst(
+          pPos.x + (Math.random() - 0.5) * 1.8,
+          pPos.y,
+          pPos.z + (Math.random() - 0.5) * 1.8,
+          0xffb703,
+          ev.type === 'wall_crash' ? 24 : ev.type === 'collision_heavy' ? 16 : 8,
+          ev.type === 'wall_crash' ? 16 : 12
+        );
+      } else if (ev.type === 'kill_rival') {
+        this.spawnExplosion(
+          pPos.x + pPos.sample.tx * 12,
+          pPos.y - 0.3,
+          pPos.z + pPos.sample.tz * 12
+        );
+      } else if (ev.type === 'clinger_killed' || ev.type === 'clinger_flung' || ev.type === 'stalker_splat') {
+        this.spawnBurst(pPos.x + pPos.sample.tx * 7.5, pPos.y + 0.1, pPos.z + pPos.sample.tz * 7.5, 0xb91c1c, 12, 9);
+      } else if (ev.type === 'fire_shotgun' || ev.type === 'fire_mg') {
+        const isShotgun = ev.type === 'fire_shotgun';
+        this.spawnTracer(isShotgun);
+        this.spawnBurst(
+          pPos.x + pPos.sample.tx * 2.2,
+          pPos.y + 0.35,
+          pPos.z + pPos.sample.tz * 2.2,
+          0xffd166,
+          isShotgun ? 10 : 4,
+          isShotgun ? 9 : 6
+        );
+      }
+    }
+  }
+
+  private syncBodyState(phase: GamePhase): void {
+    if (typeof document !== 'undefined') {
+      document.body.dataset.state = phase;
+    }
+    this.onPhaseChange(phase);
+  }
+
+  startGame(): void {
+    this.audio.unlock();
+    this.state = createInitialState('playing');
+    this.input = createEmptyInput();
+    if (this.cockpit?.rpmLeds) {
+      for (const led of this.cockpit.rpmLeds) {
+        (led.material as THREE.MeshBasicMaterial).color.setHex(0x181c22);
+      }
+    }
+    this.syncBodyState('playing');
+    this.emitHud();
+  }
+
+  restartGame(): void {
+    this.startGame();
+  }
+
+  returnToTitle(): void {
+    this.state = createInitialState('title');
+    this.input = createEmptyInput();
+    this.syncBodyState('title');
+    this.emitHud();
+  }
+
+  togglePause(): void {
+    if (this.state.phase === 'playing') {
+      this.state.phase = 'paused';
+      this.input = createEmptyInput();
+      this.syncBodyState('paused');
+      this.emitHud();
+    } else if (this.state.phase === 'paused') {
+      this.state.phase = 'playing';
+      this.input = createEmptyInput();
+      this.syncBodyState('playing');
+      this.emitHud();
+    }
+  }
+
+  toggleMute(): boolean {
+    this.audio.unlock();
+    const muted = this.audio.toggleMute();
+    this.emitHud();
+    return muted;
+  }
+
+  toggleCameraView(): CameraViewMode {
+    this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
+    this.cockpit.group.visible = this.cameraMode === 'cockpit';
+    this.playerCar.group.visible = this.cameraMode === 'chase';
+    this.onCameraModeChange?.(this.cameraMode);
+    return this.cameraMode;
+  }
+
+  triggerManualResetFromUi(): void {
+    if (this.state.phase !== 'playing') return;
+    this.audio.unlock();
+    const evs: GameEvent[] = [];
+    requestManualReset(this.state, (e) => evs.push(e));
+    this.handleEvents(evs);
+    this.emitHud();
+  }
+
+  selectWeaponFromUi(w: WeaponId): void {
+    if (this.state.phase !== 'playing') return;
+    this.audio.unlock();
+    selectWeapon(this.state, w);
+    this.emitHud();
+  }
+
+  triggerPulseFromUi(): void {
+    if (this.state.phase !== 'playing') return;
+    this.audio.unlock();
+    const evs: GameEvent[] = [];
+    triggerWiperPulse(this.state, (e) => evs.push(e));
+    this.handleEvents(evs);
+    this.emitHud();
+  }
+
+  triggerSideswipeFromUi(dir: -1 | 1): void {
+    if (this.state.phase !== 'playing') return;
+    this.audio.unlock();
+    const evs: GameEvent[] = [];
+    applySideswipe(this.state, dir, (e) => evs.push(e));
+    this.handleEvents(evs);
+    this.emitHud();
+  }
+
+  triggerFireFromUi(): void {
+    if (this.state.phase !== 'playing') return;
+    this.audio.unlock();
+    const evs: GameEvent[] = [];
+    fireWeapon(this.state, (e) => evs.push(e));
+    this.handleEvents(evs);
+    this.emitHud();
+  }
+
+  setTouchInput(
+    key: 'throttle' | 'brake' | 'left' | 'right' | 'nitro' | 'fire',
+    active: boolean
+  ): void {
+    if (this.state.phase !== 'playing' && active) return;
+    if (active) this.audio.unlock();
+    if (key === 'fire') {
+      if (active && !this.input.fireHeld) this.input.firePressed = true;
+      this.input.fireHeld = active;
+      return;
+    }
+    this.input[key] = active;
+  }
+
+  private emitHud(): void {
+    this.onHudUpdate(buildHudSnapshot(this.state, this.audio.isMuted()));
+  }
+
+  private handleKeyDown = (e: KeyboardEvent): void => {
+    const code = e.code;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+      e.preventDefault();
+    }
+
+    if (this.state.phase === 'title' && (code === 'Enter' || code === 'Space')) {
+      this.startGame();
+      return;
+    }
+
+    if (code === 'KeyM' && !e.repeat) {
+      this.toggleMute();
+      return;
+    }
+
+    if ((code === 'Escape' || code === 'KeyP') && !e.repeat) {
+      if (this.state.phase === 'playing' || this.state.phase === 'paused') {
+        this.togglePause();
+      }
+      return;
+    }
+
+    if (code === 'KeyR' && !e.repeat && this.state.phase !== 'title') {
+      this.restartGame();
+      return;
+    }
+
+    if (this.state.phase !== 'playing') return;
+    this.audio.unlock();
+
+    if (code === 'KeyW' || code === 'ArrowUp') this.input.throttle = true;
+    if (code === 'KeyS' || code === 'ArrowDown') this.input.brake = true;
+    if (code === 'KeyA' || code === 'ArrowLeft') this.input.left = true;
+    if (code === 'KeyD' || code === 'ArrowRight') this.input.right = true;
+    if (code === 'ShiftLeft' || code === 'ShiftRight') this.input.nitro = true;
+    if (code === 'Space') {
+      if (!this.input.fireHeld) this.input.firePressed = true;
+      this.input.fireHeld = true;
+    }
+    if (code === 'KeyQ' && !e.repeat) this.input.sideswipeLeftPressed = true;
+    if (code === 'KeyE' && !e.repeat) this.input.sideswipeRightPressed = true;
+    if (code === 'KeyF' && !e.repeat) this.input.wiperPulsePressed = true;
+    if (code === 'KeyV' && !e.repeat) this.toggleCameraView();
+    if (code === 'KeyT' && !e.repeat) this.triggerManualResetFromUi();
+    if (code === 'Digit1' && !e.repeat) this.input.weapon1Pressed = true;
+    if (code === 'Digit2' && !e.repeat) this.input.weapon2Pressed = true;
+  };
+
+  private handleKeyUp = (e: KeyboardEvent): void => {
+    const code = e.code;
+    if (code === 'KeyW' || code === 'ArrowUp') this.input.throttle = false;
+    if (code === 'KeyS' || code === 'ArrowDown') this.input.brake = false;
+    if (code === 'KeyA' || code === 'ArrowLeft') this.input.left = false;
+    if (code === 'KeyD' || code === 'ArrowRight') this.input.right = false;
+    if (code === 'ShiftLeft' || code === 'ShiftRight') this.input.nitro = false;
+    if (code === 'Space') this.input.fireHeld = false;
+  };
+
+  private handlePointerDown = (e: PointerEvent): void => {
+    if (
+      this.state.phase !== 'playing' ||
+      e.pointerType !== 'mouse' ||
+      e.button !== 0 ||
+      e.target !== this.renderer.domElement
+    ) {
+      return;
+    }
+    this.audio.unlock();
+    this.input.firePressed = true;
+    this.input.fireHeld = true;
+  };
+
+  private handlePointerUp = (e: PointerEvent): void => {
+    if (e.pointerType !== 'mouse') return;
+    this.input.fireHeld = false;
+  };
+
+  private handleBlur = (): void => {
+    this.input = createEmptyInput();
+  };
+
+  private handleResize = (): void => {
+    if (this.disposed) return;
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.mainCamera.aspect = w / Math.max(1, h);
+    this.mainCamera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  };
+
+  private initEvents(): void {
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('pointerdown', this.handlePointerDown);
+    window.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('pointercancel', this.handlePointerUp);
+    window.addEventListener('blur', this.handleBlur);
+    document.addEventListener('visibilitychange', this.handleBlur);
+    window.addEventListener('resize', this.handleResize);
+  }
+
+  private updateVisuals(dt: number): void {
+    const p = this.state.player;
+    const t = this.state.terror;
+    const sm = sampleTrack(p.s);
+
+    // Orient player rig flush on road, then rotate by independent world-space yawOffset!
+    const carX = sm.x + sm.rx * p.d;
+    const carY = sm.y + 1.32;
+    const carZ = sm.z + sm.rz * p.d;
+    this.playerRig.position.set(carX, carY, carZ);
+    _tmpTarget.set(carX + sm.tx * 20, sm.y + sm.ty * 20 + 1.24, carZ + sm.tz * 20);
+    this.playerRig.lookAt(_tmpTarget);
+    // Flip 180 deg because lookAt points +Z toward target while cockpit hood is -Z, then apply manual heading yaw
+    this.playerRig.rotateY(Math.PI - p.yawOffset);
+
+    // Dynamic chassis roll (reacts to steering & lateral load) + squat/dive pitch + aero downforce drop
+    this.smoothedSteer = THREE.MathUtils.damp(this.smoothedSteer, p.steerAngle, 10, dt);
+    const roadBump = Math.sin(p.s * 0.48) * 0.015 * (p.speed / 45);
+    const accelSquat = this.input.throttle ? 0.022 : this.input.brake ? -0.03 : 0;
+    const targetPitch = (this.state.nitroActive ? 0.034 : accelSquat) + this.state.weapons.recoil * 0.022 + roadBump;
+    this.smoothedPitch = THREE.MathUtils.damp(this.smoothedPitch, targetPitch, 14, dt);
+
+    const targetRoll = THREE.MathUtils.clamp(
+      p.lateralVel * 0.0042 + this.smoothedSteer * (p.speed / 56) * 0.032,
+      -0.065,
+      0.065
+    );
+    this.smoothedRoll = THREE.MathUtils.damp(this.smoothedRoll, targetRoll, 9.5, dt);
+
+    const downforceDrop = -(p.speed / 72) * 0.048;
+    const bumpBounce = Math.sin(p.s * 0.42) * 0.014 * (p.speed / 50);
+    this.playerCar.group.position.y = -1.27 + downforceDrop + bumpBounce;
+    this.playerCar.group.rotation.z = -this.smoothedRoll;
+    this.playerCar.group.rotation.x = this.smoothedPitch;
+
+    const shakeAmt = t.trauma * t.trauma;
+    const sx = (Math.random() - 0.5) * 0.09 * shakeAmt;
+    const sy = (Math.random() - 0.5) * 0.08 * shakeAmt;
+    const sz = (Math.random() - 0.5) * 0.04 * shakeAmt;
+
+    const isChase = this.cameraMode === 'chase';
+    this.cockpit.group.visible = !isChase;
+    this.playerCar.group.visible =
+      isChase && (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
+
+    const aspect = this.mainCamera.aspect || 1.6;
+    const isPortrait = aspect < 1.0;
+
+    if (isChase) {
+      // Flagship low cinematic GT chase camera matching Screenshot #2 (LOCAL to playerRig)!
+      this.smoothedCamX = THREE.MathUtils.damp(this.smoothedCamX, -this.smoothedSteer * 0.65, 6, dt);
+      const camZ = isPortrait ? 7.8 : 6.15;
+      const camY = isPortrait ? 1.56 : 1.12;
+      const pitchDown = isPortrait ? -0.13 : -0.1;
+      const yawTurn = -this.smoothedSteer * 0.045;
+      const roll = THREE.MathUtils.clamp(-this.smoothedSteer * 0.048 - this.smoothedRoll * 0.35, -0.06, 0.06) + sz;
+      this.mainCamera.position.set(this.smoothedCamX + sx, camY + sy + (this.state.nitroActive ? -0.07 : 0), camZ);
+      this.mainCamera.rotation.set(pitchDown, yawTurn, roll);
+    } else {
+      const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
+      this.mainCamera.position.set(sx, 0.02 + sy, 0.08);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.045, -this.smoothedSteer * 0.025, latRoll + sz);
+    }
+
+    // Speed FOV kick during nitro boost (wider on portrait mobile so curved walls & GT car breathe!)
+    const baseFov = isPortrait ? 72 : 62;
+    const targetFov = baseFov + (p.speed / 72) * 11 + (this.state.nitroActive ? 8 : 0);
+    if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
+      this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
+      this.mainCamera.updateProjectionMatrix();
+    }
+
+    // Animate player widebody GT car: true wheel radius spin, front steering pivots, brake lights, exhaust flames & tire spray!
+    for (const wh of this.playerCar.wheels) wh.rotation.x -= (p.speed / 0.42) * dt;
+    for (const fp of this.playerCar.frontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
+    const isBraking = this.input.brake;
+    this.playerCar.brakeGlowMat.color.setHex(isBraking ? 0xff4242 : 0xff1e24);
+    for (const bh of this.playerCar.brakeHalos) {
+      (bh.material as THREE.SpriteMaterial).opacity = isBraking ? 0.72 : 0.42;
+      bh.scale.set(isBraking ? 2.15 : 1.55, isBraking ? 0.95 : 0.72, 1);
+    }
+    const gearShiftPop =
+      this.input.throttle &&
+      p.speed > 24 &&
+      Math.sin(this.state.elapsedTime * 54) > 0.965;
+    const showFlames = this.state.nitroActive || gearShiftPop;
+    for (const fl of this.playerCar.exhaustFlames) {
+      fl.visible = showFlames;
+      if (!showFlames) continue;
+      const mat = (fl.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      if (this.state.nitroActive) {
+        mat.opacity = 0.72 + Math.random() * 0.24;
+        mat.color.setHex(0x67e8f9);
+        fl.scale.set(0.95, 0.95, 0.85 + Math.random() * 0.45);
+      } else {
+        mat.opacity = 0.75;
+        mat.color.setHex(0xff9b33);
+        fl.scale.set(0.85, 0.85, 0.42 + Math.random() * 0.25);
+      }
+    }
+    const sprayAmt = Math.min(0.42, (p.speed / 58) * 0.36);
+    for (let i = 0; i < this.playerCar.sprayPlumes.length; i++) {
+      const sp = this.playerCar.sprayPlumes[i];
+      (sp.material as THREE.SpriteMaterial).opacity = sprayAmt * (0.75 + Math.sin(this.state.elapsedTime * 22 + i) * 0.25);
+      sp.scale.set(2.0 + (p.speed / 45) * 1.6, 1.1 + (p.speed / 55) * 0.9, 1);
+    }
+
+    // Steering wheel, speedometer needle & dynamic RPM shift-light LED bar (cockpit mode)
+    this.cockpit.steeringWheel.rotation.z = -this.smoothedSteer * 1.15;
+    const speedRatio = Math.min(1, p.speed / 72);
+    this.cockpit.speedNeedle.rotation.z = Math.PI * 0.72 - speedRatio * Math.PI * 1.44;
+    if (this.cockpit.rpmLeds.length > 0) {
+      const litCount = Math.ceil(speedRatio * this.cockpit.rpmLeds.length);
+      const redlineBlink = speedRatio > 0.9 && Math.sin(this.state.elapsedTime * 36) > 0;
+      for (let i = 0; i < this.cockpit.rpmLeds.length; i++) {
+        const mat = this.cockpit.rpmLeds[i].material as THREE.MeshBasicMaterial;
+        const on = i < litCount || redlineBlink;
+        if (!on) {
+          mat.color.setHex(0x181c22);
+        } else if (i < 2) {
+          mat.color.setHex(0x22c55e);
+        } else if (i < 4) {
+          mat.color.setHex(0xf59e0b);
+        } else {
+          mat.color.setHex(0xef4444);
+        }
+      }
+    }
+
+    // Weapon mount visual switch + recoil + radial star muzzle flash (BOTH cockpit & roof turret!)
+    const isShotgun = this.state.weapons.active === 'shotgun';
+    this.cockpit.shotgunBarrels.visible = isShotgun;
+    this.cockpit.mgBarrel.visible = !isShotgun;
+    this.cockpit.weaponMount.position.z = -1.78 + this.state.weapons.recoil * 0.18;
+    this.cockpit.weaponMount.rotation.y = -this.smoothedSteer * 0.12;
+    this.cockpit.muzzleFlashGroup.scale.setScalar(0.7 + t.muzzleFlash * 0.45);
+    this.cockpit.muzzleFlashGroup.rotation.z = this.state.elapsedTime * 27;
+    this.cockpit.muzzleFlashGroup.children.forEach((child) => {
+      const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.opacity = t.muzzleFlash * 0.92;
+    });
+
+    this.playerCar.shotgunBarrels.visible = isShotgun;
+    this.playerCar.mgBarrel.visible = !isShotgun;
+    this.playerCar.turretMount.position.z = -1.25 + this.state.weapons.recoil * 0.18;
+    this.playerCar.turretMount.rotation.y = -this.smoothedSteer * 0.15;
+    this.playerCar.muzzleFlashGroup.scale.setScalar(0.85 + t.muzzleFlash * 0.9);
+    this.playerCar.muzzleFlashGroup.rotation.z = this.state.elapsedTime * 31;
+    this.playerCar.muzzleFlashGroup.children.forEach((child) => {
+      const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.opacity = t.muzzleFlash * 0.98;
+    });
+
+    this.muzzleLight.intensity = t.muzzleFlash * 28;
+
+    // Dynamic storm sky drift (outer storm canopy + faster inner translucent cloud veil)
+    this.skyDome.rotation.y += dt * 0.006;
+    this.cloudVeil.rotation.y -= dt * 0.018;
+
+    // World-space vertical raindrops (-Y) colliding with wet asphalt to spawn splash ripples
+    for (let i = 0; i < this.rainDrops.length; i++) {
+      const drop = this.rainDrops[i];
+      drop.y -= drop.speed * dt;
+      if (drop.y <= drop.groundY) {
+        if (drop.onRoad) {
+          const sp = this.rainSplashes[this.splashCursor];
+          this.splashCursor = (this.splashCursor + 1) % this.rainSplashes.length;
+          sp.active = true;
+          sp.x = drop.x;
+          sp.y = drop.groundY + 0.006;
+          sp.z = drop.z;
+          sp.life = 0;
+          sp.maxLife = 0.24 + Math.random() * 0.14;
+          sp.scale = 0.72 + Math.random() * 0.65;
+        }
+        const aheadS = p.s - 3 + Math.random() * 62;
+        const latD = (Math.random() - 0.5) * 18;
+        const smNew = sampleTrack(aheadS);
+        drop.x = smNew.x + smNew.rx * latD;
+        drop.y = smNew.y + 8 + Math.random() * 12;
+        drop.z = smNew.z + smNew.rz * latD;
+        drop.groundY = smNew.y + 0.068;
+        drop.onRoad = Math.abs(latD) <= 7.8;
+      }
+      _tmpDummy.position.set(drop.x, drop.y, drop.z);
+      _tmpDummy.rotation.set(0, 0, 0);
+      _tmpDummy.scale.set(1, 1, 1);
+      _tmpDummy.updateMatrix();
+      this.rainMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.rainMesh.instanceMatrix.needsUpdate = true;
+
+    // Animate active road-impact splash ripples expanding outward and fading out cleanly
+    for (let i = 0; i < this.rainSplashes.length; i++) {
+      const sp = this.rainSplashes[i];
+      if (!sp.active) {
+        _tmpDummy.position.set(0, -100, 0);
+        _tmpDummy.scale.setScalar(0.001);
+        _tmpDummy.updateMatrix();
+        this.rainSplashMesh.setMatrixAt(i, _tmpDummy.matrix);
+        continue;
+      }
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) {
+        sp.active = false;
+        _tmpDummy.position.set(0, -100, 0);
+        _tmpDummy.scale.setScalar(0.001);
+        _tmpDummy.updateMatrix();
+        this.rainSplashMesh.setMatrixAt(i, _tmpDummy.matrix);
+        continue;
+      }
+      const prog = sp.life / sp.maxLife;
+      const rippleScale = sp.scale * (0.28 + prog * 0.92);
+      _tmpDummy.position.set(sp.x, sp.y, sp.z);
+      _tmpDummy.rotation.set(0, 0, 0);
+      _tmpDummy.scale.set(rippleScale, 1, rippleScale);
+      _tmpDummy.updateMatrix();
+      this.rainSplashMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.rainSplashMesh.instanceMatrix.needsUpdate = true;
+
+    // Stamp dynamic wet tire tread tracks behind left & right rear tires (denser during braking/drift)
+    if (p.speed > 4) {
+      const slipBoost = this.input.brake || Math.abs(p.lateralVel) > 2.2 || p.sideswipeTimer > 0 ? 1.85 : 1.0;
+      this.tireMarkAcc += p.speed * dt * slipBoost;
+      if (this.tireMarkAcc >= 1.35) {
+        this.tireMarkAcc = 0;
+        const yawWorld = Math.atan2(sm.tx, sm.tz) - p.yawOffset;
+        const fwdX = Math.sin(yawWorld);
+        const fwdZ = Math.cos(yawWorld);
+        const rightX = Math.cos(yawWorld);
+        const rightZ = -Math.sin(yawWorld);
+        for (const side of [-1.05, 1.05]) {
+          const tx = carX - fwdX * 1.45 + rightX * side;
+          const tz = carZ - fwdZ * 1.45 + rightZ * side;
+          _tmpDummy.position.set(tx, sm.y + 0.064, tz);
+          _tmpDummy.rotation.set(0, yawWorld, 0);
+          _tmpDummy.scale.set(1, 1, 1);
+          _tmpDummy.updateMatrix();
+          this.tireMarkMesh.setMatrixAt(this.tireMarkCursor, _tmpDummy.matrix);
+          this.tireMarkCursor = (this.tireMarkCursor + 1) % this.tireMarkMesh.count;
+        }
+        this.tireMarkMesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+
+    // Windshield wipers sweep & gentle dynamic raindrop run down glass!
+    if (t.wiperSweepTimer > 0) {
+      const ang = -1.48 + Math.sin(t.wiperSweepTimer * 9.5) * 1.25 + 1.15;
+      this.cockpit.wiperLeft.rotation.z = ang;
+      this.cockpit.wiperRight.rotation.z = ang;
+    } else {
+      this.textures.windshieldRainMap.offset.y = (this.textures.windshieldRainMap.offset.y - dt * 0.14) % 1;
+      this.cockpit.wiperLeft.rotation.z = THREE.MathUtils.damp(this.cockpit.wiperLeft.rotation.z, -1.48, 6, dt);
+      this.cockpit.wiperRight.rotation.z = THREE.MathUtils.damp(this.cockpit.wiperRight.rotation.z, -1.48, 6, dt);
+    }
+
+    // Strobe pulse flash sheet
+    const strobeMat = this.cockpit.strobeOverlay.material as THREE.MeshBasicMaterial;
+    strobeMat.opacity = t.headlightStableTimer > 5.4 ? (t.headlightStableTimer - 5.4) * 0.55 : 0;
+
+    // Flickering headlights brightness + projected wet road pool + mist cones
+    const tunnelDim = sm.isTunnel ? 0.85 : 1.0;
+    const hPow = t.headlightPower * tunnelDim;
+    this.headlightLeft.intensity = 72 * hPow;
+    this.headlightRight.intensity = 72 * hPow;
+    (this.cockpit.headlightPool.material as THREE.MeshBasicMaterial).opacity = 0.26 * hPow;
+    (this.playerCar.headlightPool.material as THREE.MeshBasicMaterial).opacity = 0.36 * hPow;
+    this.cockpit.headlightCones.children.forEach((child) => {
+      ((child as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.2 * hPow;
+    });
+    this.ambientBounce.intensity = 0.42 + (1 - t.headlightPower) * 0.32;
+
+    // Clinger monster clinging onto windshield (cockpit) OR rear roof/wing (chase)!
+    const c = t.clinger;
+    if (c.phase === 'none') {
+      this.clinger.group.visible = false;
+    } else {
+      this.clinger.group.visible = true;
+      const wobble = Math.sin(this.state.elapsedTime * 16) * 0.04;
+      if (isChase) {
+        const lungeZ = c.phase === 'approaching' ? 2.8 - c.progress * 1.65 : 1.15;
+        this.clinger.group.position.set(c.lateralOffset * 0.7, -0.02 + wobble, lungeZ);
+        this.clinger.group.rotation.y = Math.PI;
+        this.clinger.group.rotation.x = -0.35;
+      } else {
+        const lungeZ = c.phase === 'approaching' ? -3.4 + c.progress * 2.38 : -1.04;
+        const lungeY = c.phase === 'approaching' ? -0.45 + c.progress * 0.56 : 0.1 + wobble;
+        this.clinger.group.position.set(c.lateralOffset, lungeY, lungeZ);
+        this.clinger.group.rotation.y = 0;
+        this.clinger.group.rotation.x = 0;
+      }
+      this.clinger.group.rotation.z = Math.sin(this.state.elapsedTime * 11) * 0.08;
+      this.clinger.leftArm.rotation.x = Math.sin(this.state.elapsedTime * 18) * 0.18;
+      this.clinger.rightArm.rotation.x = -Math.sin(this.state.elapsedTime * 18) * 0.18;
+      const flashColor = c.hitFlash > 0 ? 0xffffff : 0x6b6154;
+      for (const m of this.clinger.hitMeshes) {
+        (m.material as THREE.MeshPhysicalMaterial).color.setHex(flashColor);
+      }
+    }
+
+    // Subtle distant storm lightning double-flicker in sky, drifting cloud veil & wet road reflections
+    if (this.lightningTimer > 0) {
+      this.lightningTimer = Math.max(0, this.lightningTimer - dt);
+      const pulse = this.lightningTimer > 0.24 ? 1.0 : this.lightningTimer > 0.14 ? 0.18 : 0.72;
+      this.hemiLight.intensity = 0.72 + pulse * 0.9;
+      (this.cloudVeil.material as THREE.MeshBasicMaterial).opacity = 0.65 + pulse * 0.28;
+      this.scratchColor.copy(this.baseFogColor).lerp(this.flashFogColor, pulse * 0.65);
+      this.scene.background = this.scratchColor;
+      if (this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.color.copy(this.scratchColor);
+      }
+    } else {
+      this.hemiLight.intensity = 0.72;
+      (this.cloudVeil.material as THREE.MeshBasicMaterial).opacity = 0.65;
+      this.scene.background = this.baseFogColor;
+      if (this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.color.copy(this.baseFogColor);
+      }
+      this.lightningCooldown -= dt;
+      if (this.lightningCooldown <= 0) {
+        this.lightningCooldown = 13 + Math.random() * 9;
+        this.lightningTimer = 0.34;
+      }
+    }
+
+    // Recycle 4 dynamic streetlamp PointLights onto the nearest highway lamps around the player!
+    if (this.lampPositions.length > 0 && this.lampLightPool.length > 0) {
+      const topIndices: number[] = [];
+      const topDistSq: number[] = [];
+      for (let i = 0; i < this.lampPositions.length; i++) {
+        const lp = this.lampPositions[i];
+        const dx = lp.x - carX;
+        const dz = lp.z - carZ;
+        const dSq = dx * dx + dz * dz;
+        if (topIndices.length < this.lampLightPool.length) {
+          topIndices.push(i);
+          topDistSq.push(dSq);
+        } else {
+          let maxIdx = 0;
+          for (let k = 1; k < topDistSq.length; k++) {
+            if (topDistSq[k] > topDistSq[maxIdx]) maxIdx = k;
+          }
+          if (dSq < topDistSq[maxIdx]) {
+            topIndices[maxIdx] = i;
+            topDistSq[maxIdx] = dSq;
+          }
+        }
+      }
+      for (let k = 0; k < this.lampLightPool.length; k++) {
+        const pl = this.lampLightPool[k];
+        if (k < topIndices.length && topDistSq[k] < 65 * 65) {
+          const lp = this.lampPositions[topIndices[k]];
+          pl.position.set(lp.x, lp.y, lp.z);
+          pl.color.setHex(lp.isRed ? 0xff3b3b : 0xffbe66);
+          pl.intensity = lp.isRed ? 48 : 42;
+        } else {
+          pl.intensity = 0;
+        }
+      }
+    }
+
+    // Update rival death-cars & move crimson taillight PointLight onto closest rival ahead
+    this.wheelSpin += p.speed * dt * 1.8;
+    let closestAheadDist = Infinity;
+    let closestTailX = 0;
+    let closestTailY = -100;
+    let closestTailZ = 0;
+
+    for (const r of this.state.rivals) {
+      const rig = this.rivalRigs.get(r.id);
+      if (!rig) continue;
+      rig.group.visible = r.alive;
+      if (!r.alive) continue;
+      const rw = trackToWorld(r.s, r.d, 0.02);
+      rig.group.position.set(rw.x, rw.y, rw.z);
+      _tmpVec.set(rw.x + rw.sample.tx * 10, rw.y + rw.sample.ty * 10, rw.z + rw.sample.tz * 10);
+      rig.group.lookAt(_tmpVec);
+      rig.group.rotateY(Math.PI - (r.yawOffset || 0));
+      rig.group.rotation.z = THREE.MathUtils.clamp(-r.lateralVel * 0.005, -0.055, 0.055);
+
+      for (const wh of rig.wheels) wh.rotation.x -= (r.speed / 0.41) * dt;
+      // Subtle metallic gunfire glint on hit instead of painting entire car flat orange!
+      for (const hm of rig.hitMeshes) {
+        (hm.material as THREE.MeshStandardMaterial).emissive.setHex(r.hitFlash > 0 ? 0xff7b47 : 0x000000);
+        (hm.material as THREE.MeshStandardMaterial).emissiveIntensity = r.hitFlash > 0 ? 0.22 : 0;
+      }
+      // Red warning lightbar flashes strongly when rammer telegraphs attack!
+      const beaconMat = rig.telegraphLights[0].material as THREE.MeshBasicMaterial;
+      beaconMat.opacity = r.telegraphTimer > 0 ? 0.45 + Math.abs(Math.sin(this.state.elapsedTime * 28)) * 0.55 : 0;
+
+      const relS = r.s - p.s;
+      if (relS > 1 && relS < 55 && relS < closestAheadDist) {
+        closestAheadDist = relS;
+        closestTailX = rw.x - rw.sample.tx * 2.7;
+        closestTailY = rw.y + 0.9;
+        closestTailZ = rw.z - rw.sample.tz * 2.7;
+      }
+    }
+
+    if (closestAheadDist < Infinity) {
+      this.rivalTailLight.position.set(closestTailX, closestTailY, closestTailZ);
+      this.rivalTailLight.intensity = 18;
+    } else {
+      this.rivalTailLight.intensity = 0;
+    }
+
+    // Roadside stalkers visibility & eerie sway
+    for (let i = 0; i < this.state.stalkers.length; i++) {
+      const st = this.state.stalkers[i];
+      const mesh = this.stalkerMeshes[i];
+      mesh.visible = st.alive;
+      if (st.alive) {
+        mesh.rotation.z = Math.sin(this.state.elapsedTime * 2.4 + st.phaseOffset) * 0.09;
+      }
+    }
+
+    // Pickups bobbing & rotating
+    for (let i = 0; i < this.state.pickups.length; i++) {
+      const pk = this.state.pickups[i];
+      const mesh = this.pickupMeshes[i];
+      mesh.visible = pk.active;
+      if (pk.active) {
+        mesh.rotation.y += dt * 1.9;
+        _tmpRight.set(mesh.position.x, sampleTrack(pk.s).y + 0.1 + Math.sin(this.state.elapsedTime * 3 + i) * 0.18, mesh.position.z);
+        mesh.position.copy(_tmpRight);
+      }
+    }
+
+    // Pooled particles update
+    let anyActive = false;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const slot = this.particles[i];
+      if (!slot.active) continue;
+      anyActive = true;
+      slot.life -= dt;
+      if (slot.life <= 0) {
+        slot.active = false;
+        _tmpDummy.position.set(0, -100, 0);
+        _tmpDummy.scale.setScalar(0.001);
+      } else {
+        slot.vy -= 22 * dt;
+        slot.x += slot.vx * dt;
+        slot.y += slot.vy * dt;
+        slot.z += slot.vz * dt;
+        const frac = slot.life / slot.maxLife;
+        _tmpDummy.position.set(slot.x, slot.y, slot.z);
+        _tmpDummy.scale.setScalar(slot.scale * frac);
+        _tmpDummy.rotation.set(slot.life * 6, slot.life * 4, 0);
+        _tmpColor.copy(slot.color);
+        this.particleMesh.setColorAt(i, _tmpColor);
+      }
+      _tmpDummy.updateMatrix();
+      this.particleMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.particleMesh.instanceMatrix.needsUpdate = true;
+    if (anyActive && this.particleMesh.instanceColor) {
+      this.particleMesh.instanceColor.needsUpdate = true;
+    }
+
+    // Update blazing 3D weapon tracer bolts
+    for (const tr of this.tracers) {
+      if (!tr.active) continue;
+      tr.life -= dt;
+      if (tr.life <= 0) {
+        tr.active = false;
+        tr.mesh.visible = false;
+        continue;
+      }
+      const frac = tr.life / tr.maxLife;
+      const mid = _tmpVec.copy(tr.start).lerp(tr.end, 0.5);
+      const len = tr.start.distanceTo(tr.end);
+      tr.mesh.position.copy(mid);
+      tr.mesh.lookAt(tr.end);
+      tr.mesh.scale.set(0.75 + frac * 0.5, 0.75 + frac * 0.5, len);
+      (tr.mesh.material as THREE.MeshBasicMaterial).opacity = frac * 0.95;
+    }
+
+    // Update spinning ejected golden brass shell casings
+    for (let i = 0; i < CASING_COUNT; i++) {
+      const cs = this.casings[i];
+      if (!cs.active) continue;
+      cs.life -= dt;
+      if (cs.life <= 0) {
+        cs.active = false;
+        _tmpDummy.position.set(0, -100, 0);
+        _tmpDummy.scale.setScalar(0.001);
+      } else {
+        cs.vy -= 18 * dt;
+        cs.x += cs.vx * dt;
+        cs.y += cs.vy * dt;
+        cs.z += cs.vz * dt;
+        cs.rx += 18 * dt;
+        cs.rz += 14 * dt;
+        _tmpDummy.position.set(cs.x, cs.y, cs.z);
+        _tmpDummy.rotation.set(cs.rx, 0, cs.rz);
+        _tmpDummy.scale.setScalar(1);
+      }
+      _tmpDummy.updateMatrix();
+      this.casingMesh.setMatrixAt(i, _tmpDummy.matrix);
+    }
+    this.casingMesh.instanceMatrix.needsUpdate = true;
+
+    // Update rival kill fiery explosion fireballs + expanding shockwave rings
+    for (const ex of this.explosions) {
+      if (!ex.active) continue;
+      ex.life -= dt;
+      if (ex.life <= 0) {
+        ex.active = false;
+        ex.group.visible = false;
+        continue;
+      }
+      const pFrac = 1 - ex.life / ex.maxLife;
+      ex.core.scale.setScalar(0.7 + pFrac * 4.4);
+      (ex.core.material as THREE.MeshBasicMaterial).opacity = (1 - pFrac) * 0.92;
+      ex.ring.scale.setScalar(0.5 + pFrac * 7.2);
+      (ex.ring.material as THREE.MeshBasicMaterial).opacity = (1 - pFrac) * 0.72;
+    }
+  }
+
+  private renderFrame(): void {
+    const w = this.renderer.domElement.clientWidth || window.innerWidth;
+    const h = this.renderer.domElement.clientHeight || window.innerHeight;
+
+    // 1. Main first-person cockpit pass (ghost inside mirror hidden!)
+    this.ghostInMirror.visible = false;
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, w, h);
+    this.renderer.render(this.scene, this.mainCamera);
+
+    // 2. Compact 3D Rearview Mirror scissor pass ONLY in cockpit mode!
+    if (
+      this.cameraMode === 'cockpit' &&
+      (this.state.phase === 'playing' || this.state.phase === 'paused')
+    ) {
+      const mb = this.getMirrorBounds();
+      if (mb && mb.width > 32 && mb.height > 16) {
+        const yBottom = h - (mb.top + mb.height);
+        this.rearCamera.aspect = mb.width / mb.height;
+        this.rearCamera.updateProjectionMatrix();
+
+        // Reveal pale haunted silhouette ONLY inside the rearview mirror!
+        const haunt = this.state.terror.mirrorHauntTimer > 0;
+        this.ghostInMirror.visible = haunt;
+        if (haunt) {
+          this.ghostInMirror.position.x = Math.sin(this.state.elapsedTime * 19) * 0.14;
+          this.ghostInMirror.position.z = 3.2;
+        }
+
+        // Temporarily hide clinger from rear camera so rearview stays readable
+        const wasClinger = this.clinger.group.visible;
+        this.clinger.group.visible = false;
+
+        this.renderer.setScissorTest(true);
+        this.renderer.setViewport(mb.left, yBottom, mb.width, mb.height);
+        this.renderer.setScissor(mb.left, yBottom, mb.width, mb.height);
+        this.renderer.render(this.scene, this.rearCamera);
+        this.renderer.setScissorTest(false);
+
+        this.clinger.group.visible = wasClinger;
+        this.ghostInMirror.visible = false;
+      }
+    }
+  }
+
+  private afterDraw(cb: () => void): void {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (!gl || !gl.fenceSync) {
+      this.frameId = window.setTimeout(cb, 80);
+      return;
+    }
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    const poll = () => {
+      if (this.disposed) {
+        if (sync) gl.deleteSync(sync);
+        return;
+      }
+      const status = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
+      if (status === gl.UNSIGNALED) {
+        this.frameId = window.setTimeout(poll, 5);
+      } else {
+        if (sync) gl.deleteSync(sync);
+        this.frameId = window.setTimeout(cb, 80);
+      }
+    };
+    this.frameId = window.setTimeout(poll, 5);
+  }
+
+  private tick = (): void => {
+    if (this.disposed) return;
+    const now = performance.now();
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+    this.lastTime = now;
+
+    const prevPhase = this.state.phase;
+    const events = stepSimulation(this.state, this.input, rawDt);
+    clearOneShotInput(this.input);
+    this.handleEvents(events);
+
+    if (this.state.phase !== prevPhase) {
+      this.syncBodyState(this.state.phase);
+      this.emitHud();
+    }
+
+    this.audio.updateContinuous(
+      rawDt,
+      this.state.phase === 'playing',
+      Math.min(1, this.state.player.speed / 72),
+      this.state.nitroActive,
+      this.state.terror.heartbeat
+    );
+
+    this.updateVisuals(rawDt);
+    this.renderFrame();
+
+    this.hudEmitAcc += rawDt;
+    if (this.hudEmitAcc >= 0.095) {
+      this.hudEmitAcc = 0;
+      this.emitHud();
+    }
+
+    if (this.isSoftwareGl) {
+      this.afterDraw(this.tick);
+    } else {
+      this.frameId = requestAnimationFrame(this.tick);
+    }
+  };
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frameId);
+    window.clearTimeout(this.frameId);
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('pointerdown', this.handlePointerDown);
+    window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('pointercancel', this.handlePointerUp);
+    window.removeEventListener('blur', this.handleBlur);
+    document.removeEventListener('visibilitychange', this.handleBlur);
+    window.removeEventListener('resize', this.handleResize);
+    this.audio.dispose();
+    this.textures.dispose();
+    this.pmremGenerator.dispose();
+    this.renderer.dispose();
+  }
+}
