@@ -52,7 +52,11 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   // Capture the actual launch grid, not a late frame after the opponents have spread out.
   // Wait for the uploaded R35 model to finish loading, then allow one second for the scene to settle.
   await Promise.race([r35Loaded, page.waitForTimeout(15000)]);
-  await page.waitForTimeout(1200);
+  // Exercise the live simulation before capture: autostart alone leaves the car stationary.
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(6500);
+  await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(900);
 
   const canvasCount = await page.locator('canvas').count();
   const canvasVisible = canvasCount > 0 && await page.locator('canvas').first().isVisible().catch(() => false);
