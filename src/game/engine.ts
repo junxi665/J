@@ -1039,7 +1039,14 @@ export class MiasmaGameEngine {
         // This R35 asset faces +Z. The game track uses -Z as the forward direction.
         model.rotation.y = Math.PI;
 
+        const mirrorCandidates: string[] = [];
         model.traverse((node) => {
+          const materialNames = node instanceof THREE.Mesh
+            ? (Array.isArray(node.material) ? node.material : [node.material]).map((material) => material?.name || '')
+            : [];
+          if (/mirror|rearview|rear_view/i.test(node.name) || materialNames.some((name) => /mirror|rearview|rear_view/i.test(name))) {
+            mirrorCandidates.push(`${node.name || '(unnamed)'} [${materialNames.join(', ')}]`);
+          }
           if (!(node instanceof THREE.Mesh)) return;
           node.castShadow = true;
           node.receiveShadow = true;
@@ -1142,6 +1149,7 @@ export class MiasmaGameEngine {
         // The original uploaded R35 model remains visible in both camera views.
         this.cockpit.group.visible = false;
         this.r35Model.visible = true;
+        console.info('[R35] mirror candidates', mirrorCandidates);
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
           scale,
