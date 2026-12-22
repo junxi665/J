@@ -1233,10 +1233,11 @@ export class MiasmaGameEngine {
           this.r35Model.add(flame);
           this.r35ExhaustFlames.push(flame);
         }
-        console.info('[R35] exhaust anchors', {
+        console.info('[R35] exhaust anchors ' + JSON.stringify({
           bounds: { min: finalBounds.min.toArray(), max: finalBounds.max.toArray() },
           flamePositions: this.r35ExhaustFlames.map(flame => flame.position.toArray()),
-        });
+          modelWorld: this.r35Model.matrixWorld.elements,
+        }));
 
         const attachedSystems = [
           this.playerCar.turretMount,
@@ -1376,11 +1377,12 @@ export class MiasmaGameEngine {
     const showFlames = this.state.nitroActive || (this.input.throttle && p.speed > 18) || gearShiftPop;
     if (showFlames && !this.r35FlameDebugLogged) {
       this.r35FlameDebugLogged = true;
-      console.info('[R35] exhaust activated', {
+      console.info('[R35] exhaust activated ' + JSON.stringify({
         speed: p.speed, throttle: this.input.throttle,
         modelVisible: this.r35Model.visible,
         flamePositions: this.r35ExhaustFlames.map(flame => flame.position.toArray()),
-      });
+        visibility: this.r35ExhaustFlames.map(flame => flame.visible),
+      }));
     }
     for (const fl of this.r35ExhaustFlames) {
       fl.visible = showFlames;
