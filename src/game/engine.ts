@@ -86,25 +86,14 @@ interface ExplosionSlot {
   maxLife: number;
 }
 
-export interface MirrorBounds {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
 export class MiasmaGameEngine {
   private container: HTMLElement;
   private onHudUpdate: (snapshot: HudSnapshot) => void;
   private onPhaseChange: (phase: GamePhase) => void;
-  private getMirrorBounds: () => MirrorBounds | null;
 
   private renderer!: THREE.WebGLRenderer;
   private scene!: THREE.Scene;
   private mainCamera!: THREE.PerspectiveCamera;
-  private rearCamera!: THREE.PerspectiveCamera;
-  private sideMirrorTarget!: THREE.WebGLRenderTarget;
-  private sideMirrorFrame = 0;
   private pmremGenerator!: THREE.PMREMGenerator;
   private textures!: ProceduralTexturePack;
   private audio = new HorrorAudioEngine();
@@ -182,14 +171,12 @@ export class MiasmaGameEngine {
     container: HTMLElement,
     onHudUpdate: (snapshot: HudSnapshot) => void,
     onPhaseChange: (phase: GamePhase) => void,
-    getMirrorBounds: () => MirrorBounds | null,
     autostart = false,
     onCameraModeChange?: (mode: CameraViewMode) => void
   ) {
     this.container = container;
     this.onHudUpdate = onHudUpdate;
     this.onPhaseChange = onPhaseChange;
-    this.getMirrorBounds = getMirrorBounds;
     this.onCameraModeChange = onCameraModeChange;
     const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.isMobileDevice = coarsePointer || (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 900);
@@ -303,7 +290,6 @@ export class MiasmaGameEngine {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.mainCamera = new THREE.PerspectiveCamera(68, w / Math.max(1, h), 0.12, 1600);
-    this.rearCamera = new THREE.PerspectiveCamera(56, 3.0, 0.3, 650);
 
     this.textures = createProceduralTextures(this.renderer.capabilities.getMaxAnisotropy());
 
@@ -408,15 +394,6 @@ export class MiasmaGameEngine {
 
     // Player vehicle rig: flagship widebody GT chase car + optional first-person cockpit + headlights + cameras
     this.cockpit = buildCockpit(this.textures);
-    this.sideMirrorTarget = new THREE.WebGLRenderTarget(this.isMobileDevice ? 160 : 320, this.isMobileDevice ? 80 : 160, {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      format: THREE.RGBAFormat,
-      depthBuffer: true,
-    });
-    this.sideMirrorTarget.texture.colorSpace = THREE.SRGBColorSpace;
-    this.cockpit.sideMirrorMaterial.map = this.sideMirrorTarget.texture;
-    this.cockpit.sideMirrorMaterial.needsUpdate = true;
     this.cockpit.group.visible = false;
     this.playerCar = buildPlayerGtCar(this.textures);
     this.playerCar.group.position.set(0, -1.27, 0);
@@ -431,10 +408,6 @@ export class MiasmaGameEngine {
     this.playerRig.add(this.mainCamera);
     this.mainCamera.position.set(0, 1.05, 6.2);
 
-    // Rearview camera facing +Z (behind the car!)
-    this.rearCamera.position.set(0, 0.56, 2.55);
-    this.rearCamera.lookAt(0, 0.25, 28);
-    this.playerRig.add(this.rearCamera);
 
     // World-space vertical storm raindrops falling straight down (-Y) and splashing on road impact!
     const rainCount = 260;
@@ -1715,79 +1688,10 @@ export class MiasmaGameEngine {
   private renderFrame(): void {
     const w = this.renderer.domElement.clientWidth || window.innerWidth;
     const h = this.renderer.domElement.clientHeight || window.innerHeight;
-
-    // 1. Main first-person cockpit pass (ghost inside mirror hidden!)
     this.ghostInMirror.visible = false;
     this.renderer.setScissorTest(false);
     this.renderer.setViewport(0, 0, w, h);
     this.renderer.render(this.scene, this.mainCamera);
-
-    // Low-frequency left wing-mirror render: a genuine rear-left road view, not a static reflection.
-    if (this.cameraMode === 'cockpit' && (this.state.phase === 'playing' || this.state.phase === 'paused')) {
-      this.sideMirrorFrame = (this.sideMirrorFrame + 1) % (this.isMobileDevice ? 6 : 3);
-      if (this.sideMirrorFrame === 0) {
-        const savedPosition = this.rearCamera.position.clone();
-        const savedQuaternion = this.rearCamera.quaternion.clone();
-        const savedAspect = this.rearCamera.aspect;
-        this.playerRig.updateMatrixWorld(true);
-        const mirrorEyeWorld = this.playerRig.localToWorld(new THREE.Vector3(-0.94, 0.34, 2.15));
-        const mirrorLookWorld = this.playerRig.localToWorld(new THREE.Vector3(-8.5, 0.12, 22));
-        this.rearCamera.position.copy(this.playerRig.worldToLocal(mirrorEyeWorld.clone()));
-        this.rearCamera.aspect = 2;
-        this.rearCamera.fov = 64;
-        this.rearCamera.updateProjectionMatrix();
-        this.rearCamera.lookAt(mirrorLookWorld);
-        const wasClinger = this.clinger.group.visible;
-        this.clinger.group.visible = false;
-        this.renderer.setRenderTarget(this.sideMirrorTarget);
-        this.renderer.setViewport(0, 0, 320, 160);
-        this.renderer.setScissorTest(false);
-        this.renderer.clear();
-        this.renderer.render(this.scene, this.rearCamera);
-        this.renderer.setRenderTarget(null);
-        this.clinger.group.visible = wasClinger;
-        this.rearCamera.position.copy(savedPosition);
-        this.rearCamera.quaternion.copy(savedQuaternion);
-        this.rearCamera.aspect = savedAspect;
-        this.rearCamera.fov = 56;
-        this.rearCamera.updateProjectionMatrix();
-      }
-    }
-
-    // 2. Compact 3D Rearview Mirror scissor pass ONLY in cockpit mode!
-    if (
-      this.cameraMode === 'cockpit' &&
-      (this.state.phase === 'playing' || this.state.phase === 'paused') &&
-      (!this.isMobileDevice || this.sideMirrorFrame % 3 === 0)
-    ) {
-      const mb = this.getMirrorBounds();
-      if (mb && mb.width > 32 && mb.height > 16) {
-        const yBottom = h - (mb.top + mb.height);
-        this.rearCamera.aspect = mb.width / mb.height;
-        this.rearCamera.updateProjectionMatrix();
-
-        // Reveal pale haunted silhouette ONLY inside the rearview mirror!
-        const haunt = this.state.terror.mirrorHauntTimer > 0;
-        this.ghostInMirror.visible = haunt;
-        if (haunt) {
-          this.ghostInMirror.position.x = Math.sin(this.state.elapsedTime * 19) * 0.14;
-          this.ghostInMirror.position.z = 3.2;
-        }
-
-        // Temporarily hide clinger from rear camera so rearview stays readable
-        const wasClinger = this.clinger.group.visible;
-        this.clinger.group.visible = false;
-
-        this.renderer.setScissorTest(true);
-        this.renderer.setViewport(mb.left, yBottom, mb.width, mb.height);
-        this.renderer.setScissor(mb.left, yBottom, mb.width, mb.height);
-        this.renderer.render(this.scene, this.rearCamera);
-        this.renderer.setScissorTest(false);
-
-        this.clinger.group.visible = wasClinger;
-        this.ghostInMirror.visible = false;
-      }
-    }
   }
 
   private afterDraw(cb: () => void): void {
@@ -1874,7 +1778,6 @@ export class MiasmaGameEngine {
     window.removeEventListener('resize', this.handleResize);
     this.audio.dispose();
     this.textures.dispose();
-    this.sideMirrorTarget?.dispose();
     this.pmremGenerator.dispose();
     this.renderer.dispose();
   }
