@@ -281,7 +281,7 @@ export function ControlSettingsModal({
               transform: `translate(-50%, -50%) scale(${cfg.scale})`,
               opacity: cfg.opacity,
             }}
-            className={`cursor-grab active:cursor-grabbing p-1 transition-shadow ${
+            className={`cursor-grab active:cursor-grabbing transition-shadow ${
               isSel ? 'z-10 ring-2 ring-amber-400 ring-offset-2 ring-offset-[#06090d]' : 'ring-1 ring-white/15'
             }`}
           >
