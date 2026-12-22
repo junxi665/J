@@ -17,7 +17,9 @@ concurrency:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 20
     steps:
       # This repository uses SHA-256 Git object IDs. actions/checkout currently
       # initializes SHA-1 and fails with "mismatched algorithms", so download
@@ -39,10 +41,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Playwright
-        run: |
-          npm_config_package_lock=false npm install --no-save --ignore-scripts --legacy-peer-deps playwright
-          npx playwright install --with-deps chromium
+      - name: Install Playwright package (browser is preinstalled in the job image)
+        run: npm_config_package_lock=false npm install --no-save --ignore-scripts --legacy-peer-deps --no-audit --no-fund playwright@1.56.1
 
       - name: Capture live game
         env:
