@@ -166,8 +166,8 @@ for obj in bpy.context.selected_objects:
             try: bpy.ops.object.modifier_apply(modifier=mod.name)
             except: pass
         bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-# Export binary glTF
-bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_texcoords=True,export_normals=True,export_materials='EXPORT',export_cameras=False,export_lights=False)
+# Export binary glTF. Geometry is authored in Y-up coordinates, so skip Blender's Z-up conversion.
+bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',use_selection=True,export_apply=True,export_yup=False,export_texcoords=True,export_normals=True,export_materials='EXPORT',export_cameras=False,export_lights=False)
 print("R35_COCKPIT_EXPORTED",OUT,"objects",len(bpy.context.selected_objects))
 
 # Build revision: cloud Blender execution.
