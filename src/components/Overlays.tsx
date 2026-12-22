@@ -32,13 +32,8 @@ export function Overlays({
 }: OverlaysProps) {
   if (hud.phase === 'title') {
     return (
-      <div className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden bg-[#040609] text-[#f3f5f8]">
-        {/* Full-bleed photorealistic night mountain highway GT key art */}
-        <img
-          src="/src/assets/images/paigu_title_hero_1797856441859.jpg"
-          alt="排骨午夜競速"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center scale-[1.02]"
-        />
+      <div className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden bg-transparent text-[#f3f5f8]">
+        {/* Live 3D race scene remains visible behind the title menu. */}
 
         {/* Balanced cinematic scrims keeping the wet GT widebody vivid in the center while anchoring title & buttons */}
         <div
