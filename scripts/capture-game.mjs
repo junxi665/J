@@ -25,7 +25,9 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const r35AssetResponses = [];
   const r35LoadMessages = [];
   let resolveR35Loaded;
+  let resolveR35CockpitLoaded;
   const r35Loaded = new Promise(resolve => { resolveR35Loaded = resolve; });
+  const r35CockpitLoaded = new Promise(resolve => { resolveR35CockpitLoaded = resolve; });
   page.on('response', response => {
     if (/\/(r35_2013|r35)\.glb$/i.test(new URL(response.url()).pathname)) {
       r35AssetResponses.push({ status: response.status(), contentLength: response.headers()['content-length'] || null, url: response.url() });
@@ -36,6 +38,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     if (message.text().includes('[R35]')) {
       r35LoadMessages.push(message.text());
       if (message.text().includes('GLB vehicle loaded')) resolveR35Loaded();
+      if (message.text().includes('cockpit interior loaded')) resolveR35CockpitLoaded();
     }
   });
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -51,7 +54,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   });
   // Capture the actual launch grid, not a late frame after the opponents have spread out.
   // Wait for the uploaded R35 model to finish loading, then allow one second for the scene to settle.
-  await Promise.race([r35Loaded, page.waitForTimeout(15000)]);
+  await Promise.race([Promise.all([r35Loaded, r35CockpitLoaded]), page.waitForTimeout(18000)]);
   // Exercise the live simulation before capture: autostart alone leaves the car stationary.
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(6500);
