@@ -25,6 +25,13 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const r35Source = path.resolve(__dirname, 'R35');
+          const r35Target = path.resolve(distDir, 'R35.glb');
+          if (fs.existsSync(r35Source)) {
+            fs.copyFileSync(r35Source, r35Target);
+          } else {
+            throw new Error('Required R35 GLB vehicle model is missing from repository root.');
+          }
         },
       },
     ],
