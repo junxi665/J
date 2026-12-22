@@ -58,8 +58,10 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
 }
 
 try {
-  await capture('game-desktop', { width: 1440, height: 900 });
-  await capture('game-mobile', { width: 390, height: 844 }, true);
+  await capture('game-desktop-chase', { width: 1440, height: 900 }, false, 'chase');
+  await capture('game-desktop-cockpit', { width: 1440, height: 900 }, false, 'cockpit');
+  await capture('game-mobile-chase', { width: 844, height: 390 }, true, 'chase');
+  await capture('game-mobile-cockpit', { width: 844, height: 390 }, true, 'cockpit');
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
   const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0);
   if (failed) process.exitCode = 1;
