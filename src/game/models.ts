@@ -1375,7 +1375,7 @@ export function buildRivalCar(
   textures: ProceduralTexturePack
 ): RivalRig {
   const group = new THREE.Group();
-  group.scale.setScalar(1.32);
+  group.scale.setScalar(1.55);
   // Keep each rival's paint readable at phone scale: a dark carbon overlay was
   // crushing the distinct roster colors into nearly identical black silhouettes.
   const bodyMat = new THREE.MeshPhysicalMaterial({
@@ -1445,16 +1445,16 @@ export function buildRivalCar(
     side: THREE.DoubleSide,
   });
   const mobileBody = new THREE.Mesh(
-    new THREE.BoxGeometry(1.92, 0.56, 4.55),
+    new THREE.BoxGeometry(2.15, 0.62, 4.85),
     mobileBodyMat
   );
-  mobileBody.position.set(0, 0.58, 0.02);
+  mobileBody.position.set(0, 0.62, 0.02);
   mobileBody.renderOrder = 5;
   group.add(mobileBody);
 
   const mobileCanopy = new THREE.Mesh(
     new THREE.BoxGeometry(1.34, 0.54, 1.92),
-    new THREE.MeshBasicMaterial({ color: 0x091522, fog: false, toneMapped: false, depthTest: true })
+    new THREE.MeshBasicMaterial({ color: 0x101e2b, fog: false, toneMapped: false, depthTest: true })
   );
   mobileCanopy.position.set(0, 1.08, -0.20);
   mobileCanopy.renderOrder = 6;
