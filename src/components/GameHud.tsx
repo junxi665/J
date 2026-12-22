@@ -373,7 +373,7 @@ export function GameHud({
 
         <div className="flex flex-col items-end gap-0.5">
           <div className="flex items-baseline gap-1 font-mono-num text-[10px] sm:text-[11px] text-slate-300">
-            <span className="text-slate-400">車體</span>
+            <span className="text-slate-400">耐久度</span>
             <span className={hpDanger ? 'text-red-400 font-bold' : 'text-slate-100 font-bold'}>
               {hud.hp}%
             </span>
@@ -522,9 +522,6 @@ export function GameHud({
                   {hud.mgAmmo}<span className="text-xs text-slate-400">/{hud.mgMaxAmmo}</span>
                 </span>
               </button>
-            </div>
-            <div className="flex items-center gap-3 font-mono-num text-[11px] text-slate-300/80 hud-stroke">
-              <span>W/S 油門煞車 · A/D 轉向 · Q/E 側撞 · F 強光 · Space 開火 · V 視角 · T 重置</span>
             </div>
           </div>
         </>
