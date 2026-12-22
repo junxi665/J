@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 
 const baseUrl = process.env.GAME_URL || 'https://miasma-mile.onrender.com';
+// Live validation includes portrait mobile dimensions to match the phone gameplay viewport.
 const outputDir = 'artifacts';
 await fs.mkdir(outputDir, { recursive: true });
 
