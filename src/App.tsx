@@ -13,13 +13,12 @@ import {
 } from './components/controlLayout';
 import { GameHud } from './components/GameHud';
 import { Overlays } from './components/Overlays';
-import { MiasmaGameEngine, type MirrorBounds } from './game/engine';
+import { MiasmaGameEngine } from './game/engine';
 import { buildHudSnapshot, createInitialState } from './game/simulation';
 import type { CameraViewMode, HudSnapshot, WeaponId } from './game/types';
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const mirrorRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<MiasmaGameEngine | null>(null);
 
   const [hud, setHud] = useState<HudSnapshot>(() =>
@@ -29,7 +28,6 @@ export default function App() {
   const [controlLayout, setControlLayout] = useState<ControlLayoutMap>(() => loadControlLayout());
   const [editingControls, setEditingControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [pureView, setPureView] = useState(false);
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -57,23 +55,10 @@ export default function App() {
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('autostart') === '1';
 
-    const getMirrorBounds = (): MirrorBounds | null => {
-      const el = mirrorRef.current;
-      if (!el) return null;
-      const rect = el.getBoundingClientRect();
-      return {
-        left: Math.round(rect.left + 2),
-        top: Math.round(rect.top + 2),
-        width: Math.max(0, Math.round(rect.width - 4)),
-        height: Math.max(0, Math.round(rect.height - 4)),
-      };
-    };
-
     const engine = new MiasmaGameEngine(
       container,
       (snapshot) => setHud(snapshot),
       () => {},
-      getMirrorBounds,
       autostart,
       (mode) => setCameraMode(mode)
     );
@@ -119,7 +104,6 @@ export default function App() {
       <GameHud
         hud={hud}
         cameraMode={cameraMode}
-        mirrorRef={mirrorRef}
         controlLayout={controlLayout}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
@@ -133,29 +117,7 @@ export default function App() {
         onPulse={() => engineRef.current?.triggerPulseFromUi()}
         onSideswipe={(dir) => engineRef.current?.triggerSideswipeFromUi(dir)}
         onTouchControl={(key, active) => engineRef.current?.setTouchInput(key, active)}
-        pureView={pureView}
       />
-
-      {(hud.phase === 'playing' || hud.phase === 'paused') && (
-        <>
-          {pureView && (
-            <div
-              ref={mirrorRef}
-              aria-hidden="true"
-              className="mirror-frame fixed left-1/2 top-[48px] z-20 h-[28px] w-[112px] -translate-x-1/2 rounded-b-lg rounded-t-sm border border-[#2b313a] bg-[#05080d] sm:top-2.5 sm:h-[42px] sm:w-[196px] sm:rounded-b-xl"
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => setPureView((value) => !value)}
-            className="fixed bottom-3 right-3 z-50 rounded-md border border-white/20 bg-[#080c12]/85 px-3 py-2 font-mono text-[10px] font-bold tracking-widest text-slate-100 shadow-lg backdrop-blur"
-            aria-label={pureView ? '顯示 HUD' : '純淨畫面'}
-            title={pureView ? '顯示 HUD' : '隱藏 HUD'}
-          >
-            {pureView ? 'HUD ON' : 'PURE VIEW'}
-          </button>
-        </>
-      )}
 
       <Overlays
         hud={hud}
