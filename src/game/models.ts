@@ -297,51 +297,72 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     group.add(bezel);
   }
 
-  // Passenger-side center switch bank: carbon-fiber panel, toggle switches,
-  // rotary controls and a guarded red safety lever like a real GT cockpit.
-  const consolePanel = new THREE.Mesh(
-    new THREE.BoxGeometry(0.64, 0.19, 0.035),
-    new THREE.MeshStandardMaterial({ map: textures.carbonWeaveMap, color: 0x252b34, roughness: 0.38, metalness: 0.62 })
+  // Passenger-side angled carbon-fibre switch console, recessed into the Alcantara tunnel.
+  const switchConsole = new THREE.Group();
+  switchConsole.position.set(0.73, -0.49, -0.79);
+  switchConsole.rotation.x = -0.22;
+  switchConsole.rotation.z = -0.10;
+  const switchPanel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.58, 0.235, 0.035),
+    new THREE.MeshStandardMaterial({
+      map: textures.carbonWeaveMap,
+      color: 0x353b44,
+      roughness: 0.34,
+      metalness: 0.66,
+    })
   );
-  consolePanel.position.set(0.72, -0.535, -0.785);
-  group.add(consolePanel);
+  switchConsole.add(switchPanel);
   for (let i = 0; i < 5; i++) {
-    const x = 0.48 + i * 0.105;
-    const toggleBase = new THREE.Mesh(
-      new THREE.BoxGeometry(0.052, 0.052, 0.018),
-      cabinTrimMat
+    const x = -0.22 + i * 0.11;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.065, 0.022), cabinTrimMat);
+    base.position.set(x, 0.035, 0.025);
+    const toggle = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.042, 0.014), brushedAlumMat);
+    toggle.position.set(x, 0.061, 0.043);
+    toggle.rotation.z = i % 2 === 0 ? -0.22 : 0.22;
+    switchConsole.add(base, toggle);
+    const indicator = new THREE.Mesh(
+      new THREE.CircleGeometry(0.012, 12),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x22d3ee : 0x22c55e })
     );
-    toggleBase.position.set(x, -0.515, -0.758);
-    const toggle = new THREE.Mesh(
-      new THREE.BoxGeometry(0.012, 0.034, 0.012),
-      brushedAlumMat
-    );
-    toggle.position.set(x, -0.498, -0.744);
-    toggle.rotation.z = i % 2 === 0 ? -0.28 : 0.28;
-    group.add(toggleBase, toggle);
+    indicator.position.set(x, -0.055, 0.021);
+    switchConsole.add(indicator);
   }
-  for (const [x, color] of [[0.53, 0x16c7df], [0.68, 0x20c879], [0.83, 0xf59e0b]] as Array<[number, number]>) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.006, 8, 18), brushedAlumMat);
-    ring.position.set(x, -0.585, -0.755);
-    const core = new THREE.Mesh(
-      new THREE.CircleGeometry(0.018, 16),
-      new THREE.MeshBasicMaterial({ color })
-    );
-    core.position.set(x, -0.585, -0.748);
-    group.add(ring, core);
+  for (const [x, color] of [[-0.17, 0x16c7df], [0, 0x20c879], [0.17, 0xf59e0b]] as Array<[number, number]>) {
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.025, 20), gunMetalMat);
+    dial.rotation.x = Math.PI / 2;
+    dial.position.set(x, -0.075, 0.042);
+    const dialFace = new THREE.Mesh(new THREE.CircleGeometry(0.025, 20), new THREE.MeshBasicMaterial({ color }));
+    dialFace.position.set(x, -0.075, 0.058);
+    switchConsole.add(dial, dialFace);
   }
-  const safetyBase = new THREE.Mesh(
-    new THREE.BoxGeometry(0.075, 0.075, 0.024),
-    new THREE.MeshStandardMaterial({ color: 0x2a1012, roughness: 0.58, metalness: 0.35 })
+  const safetyGuard = new THREE.Mesh(
+    new THREE.BoxGeometry(0.075, 0.09, 0.02),
+    new THREE.MeshStandardMaterial({ color: 0x391316, roughness: 0.62, metalness: 0.28 })
   );
-  safetyBase.position.set(1.02, -0.55, -0.75);
-  const safetyLever = new THREE.Mesh(
-    new THREE.BoxGeometry(0.025, 0.12, 0.028),
-    new THREE.MeshStandardMaterial({ color: 0xb3262d, roughness: 0.42, metalness: 0.32 })
+  safetyGuard.position.set(0.235, -0.035, 0.035);
+  const safetyCover = new THREE.Mesh(
+    new THREE.BoxGeometry(0.045, 0.065, 0.016),
+    new THREE.MeshPhysicalMaterial({ color: 0x9d2228, roughness: 0.28, metalness: 0.42, clearcoat: 0.8 })
   );
-  safetyLever.position.set(1.02, -0.505, -0.73);
-  safetyLever.rotation.z = -0.12;
-  group.add(safetyBase, safetyLever);
+  safetyCover.position.set(0.235, 0.012, 0.052);
+  switchConsole.add(safetyGuard, safetyCover);
+  group.add(switchConsole);
+
+  // Low, padded Alcantara door cards and a carbon-fibre upper insert on both sides.
+  for (const side of [-1, 1]) {
+    const doorCard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.22, 0.86),
+      new THREE.MeshStandardMaterial({ color: 0x15191f, roughness: 0.94, metalness: 0.04 })
+    );
+    doorCard.position.set(side * 1.08, -0.39, -0.08);
+    doorCard.rotation.z = side * -0.08;
+    const doorCarbon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 0.075, 0.7),
+      new THREE.MeshStandardMaterial({ map: textures.carbonWeaveMap, color: 0x343b45, roughness: 0.42, metalness: 0.55 })
+    );
+    doorCarbon.position.set(side * 0.91, -0.32, -0.08);
+    group.add(doorCard, doorCarbon);
+  }
 
   // Fine stitched seam running across the upper leather dashboard.
   const dashStitch = new THREE.Mesh(
