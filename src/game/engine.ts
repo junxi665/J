@@ -1208,7 +1208,7 @@ export class MiasmaGameEngine {
           rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
           this.r35Model.add(rearGlow);
         }
-        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.31;
+        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.08;
         // Two larger, distinct jets aligned with the R35's twin rear exhaust outlets.
         const coneGeo = new THREE.ConeGeometry(0.17, 0.92, 16);
         coneGeo.rotateX(Math.PI / 2);
