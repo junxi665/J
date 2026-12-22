@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { ControlSettingsModal } from './components/ControlSettingsModal';
 import {
   loadControlLayout,
@@ -27,6 +28,25 @@ export default function App() {
   const [cameraMode, setCameraMode] = useState<CameraViewMode>('chase');
   const [controlLayout, setControlLayout] = useState<ControlLayoutMap>(() => loadControlLayout());
   const [editingControls, setEditingControls] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (error) {
+      console.error('Fullscreen request was not permitted by this browser.', error);
+    }
+  };
 
   useEffect(() => {
     const container = mountRef.current;
@@ -93,6 +113,8 @@ export default function App() {
         cameraMode={cameraMode}
         mirrorRef={mirrorRef}
         controlLayout={controlLayout}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         onOpenSettings={openControlEditor}
         onToggleCamera={() => engineRef.current?.toggleCameraView()}
         onManualReset={() => engineRef.current?.triggerManualResetFromUi()}
@@ -107,6 +129,8 @@ export default function App() {
 
       <Overlays
         hud={hud}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         onStart={() => engineRef.current?.startGame()}
         onOpenSettings={openControlEditor}
         onResume={() => engineRef.current?.togglePause()}
