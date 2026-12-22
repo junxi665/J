@@ -566,7 +566,10 @@ export function stepSimulation(
   const events: GameEvent[] = [];
   const emit = (e: GameEvent) => events.push(e);
 
-  const dt = Math.min(Math.max(rawDt, 0), 0.05);
+  // Physics/effects remain capped for stability, but the race clock must not
+  // silently lose real time when a frame takes longer than 50 ms.
+  const wallDt = Math.min(Math.max(rawDt, 0), 0.25);
+  const dt = Math.min(wallDt, 0.05);
   state.elapsedTime += dt;
 
   // Ambient decay on visual/trauma timers even during hitstop or title
@@ -616,7 +619,7 @@ export function stepSimulation(
     return events;
   }
 
-  state.raceTime += dt;
+  state.raceTime += wallDt;
 
   // Process weapon switches & one-shot triggers
   if (input.weapon1Pressed) selectWeapon(state, 'shotgun');
