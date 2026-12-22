@@ -1379,12 +1379,12 @@ export function buildRivalCar(
   // Keep each rival's paint readable at phone scale: a dark carbon overlay was
   // crushing the distinct roster colors into nearly identical black silhouettes.
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    color,
+    color: new THREE.Color(color).lerp(new THREE.Color(accentColor), 0.48),
     emissive: new THREE.Color(accentColor),
-    emissiveIntensity: 1.45,
+    emissiveIntensity: 0.72,
     toneMapped: false,
-    roughness: 0.27,
-    metalness: 0.58,
+    roughness: 0.32,
+    metalness: 0.42,
     clearcoat: 1.0,
     clearcoatRoughness: 0.11,
     envMapIntensity: 1.6,
@@ -1434,31 +1434,6 @@ export function buildRivalCar(
   const bodyMesh = new THREE.Mesh(buildLoftedBodyGeo(stations), bodyMat);
   group.add(bodyMesh);
   hitMeshes.push(bodyMesh);
-
-  // Robust mobile-visible GT silhouette: the sculpted loft remains the surface detail,
-  // while these rounded-volume forms guarantee a readable car body at distance.
-  const mobileBodyMat = new THREE.MeshBasicMaterial({
-    color: accentColor,
-    fog: false,
-    toneMapped: false,
-    depthTest: false,
-    side: THREE.DoubleSide,
-  });
-  const mobileBody = new THREE.Mesh(
-    new THREE.BoxGeometry(2.15, 0.62, 4.85),
-    mobileBodyMat
-  );
-  mobileBody.position.set(0, 0.62, 0.02);
-  mobileBody.renderOrder = 90;
-  group.add(mobileBody);
-
-  const mobileCanopy = new THREE.Mesh(
-    new THREE.BoxGeometry(1.34, 0.54, 1.92),
-    new THREE.MeshBasicMaterial({ color: 0x101e2b, fog: false, toneMapped: false, depthTest: false })
-  );
-  mobileCanopy.position.set(0, 1.08, -0.20);
-  mobileCanopy.renderOrder = 91;
-  group.add(mobileCanopy);
 
   const canopyGlass = new THREE.Mesh(buildLoftedCanopyGlassGeo(stations), glassMat);
   group.add(canopyGlass);
@@ -1527,14 +1502,7 @@ export function buildRivalCar(
     core.position.set(sx, 0.84, 2.452);
     group.add(lens, ring, core);
   }
-  // High-mounted colored rear ID beacon makes each AI rival readable at phone scale.
-  const roofBeacon = new THREE.Mesh(
-    new THREE.BoxGeometry(0.82, 0.12, 0.14),
-    new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false, fog: false, depthTest: false })
-  );
-  roofBeacon.position.set(0, 1.48, 0.42);
-  roofBeacon.renderOrder = 92;
-  group.add(roofBeacon);
+
 
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
 
