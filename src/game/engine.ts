@@ -1223,10 +1223,10 @@ export class MiasmaGameEngine {
           emissive: 0x26050a, emissiveIntensity: 0.55,
         });
         const lampLedMat = new THREE.MeshBasicMaterial({
-          color: 0xff2436, toneMapped: false,
+          color: 0xff3448, toneMapped: false,
         });
-        const lampOuterGeo = new THREE.TorusGeometry(0.112, 0.026, 10, 28);
-        const lampLedGeo = new THREE.TorusGeometry(0.086, 0.014, 8, 28);
+        const lampOuterGeo = new THREE.TorusGeometry(0.128, 0.032, 10, 32);
+        const lampLedGeo = new THREE.TorusGeometry(0.098, 0.018, 8, 32);
         const lampY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.39;
         const lampSpacing = rearWidth * 0.115;
         const lampSide = rearWidth * 0.285;
