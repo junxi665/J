@@ -241,7 +241,7 @@ export function buildModularTokyoSkyline(
       dummy.scale.set(0.72, 1.12, 1);
       dummy.updateMatrix();
       windowGlassMatrices.push(dummy.matrix.clone());
-      windowGlassColors.push((floor * 13 + col * 7 + Math.round(b.x)) % 6 === 0 ? 0xffcf82 : 0x9bc9ec);
+      windowGlassColors.push((floor * 13 + col * 7 + Math.round(b.x)) % 6 === 0 ? 0xffc56e : 0x76b9f2);
     };
     for (let floor = 0; floor < floors; floor++) {
       for (let col = 0; col < frontColumns; col++) {
@@ -331,12 +331,9 @@ export function buildModularTokyoSkyline(
     windowFrameMatrices.forEach((m, idx) => frames.setMatrixAt(idx, m));
     frames.computeBoundingSphere();
     const glassGeo = new THREE.BoxGeometry(0.72, 1.12, 0.045);
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0xc3d7e8,
-      emissive: 0x42617c,
-      emissiveIntensity: 0.82,
-      roughness: 0.22,
-      metalness: 0.36,
+    const glassMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      toneMapped: false,
     });
     const glass = new THREE.InstancedMesh(glassGeo, glassMat, windowGlassMatrices.length);
     windowGlassMatrices.forEach((m, idx) => {
