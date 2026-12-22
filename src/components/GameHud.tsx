@@ -353,8 +353,7 @@ export function GameHud({
           </div>
         </div>
 
-        {!isMobileTouch && (
-          <svg width="64" height="64" viewBox="0 0 100 100" className="opacity-85" aria-hidden="true">
+        <svg width={isMobileTouch ? 104 : 64} height={isMobileTouch ? 104 : 64} viewBox="0 0 100 100" className="opacity-90 rounded-lg bg-[#070b12]/65 p-1 ring-1 ring-white/20" aria-label="賽道地圖">
             <path d={minimapPath.d} fill="none" stroke="rgba(226,232,240,0.34)" strokeWidth="4.5" strokeLinejoin="round" />
             <path d={minimapPath.d} fill="none" stroke="rgba(245,158,11,0.45)" strokeWidth="1.2" strokeDasharray="4 4" />
             {hud.rivalsStatus.map((rv) => {
@@ -369,7 +368,6 @@ export function GameHud({
               return <circle cx={pt.sx} cy={pt.sy} r="4.2" fill="#fbbf24" stroke="#0b1016" strokeWidth="1.4" />;
             })()}
           </svg>
-        )}
       </div>
 
       {/* Crash Auto-Reset Recovery Indicator */}
