@@ -1210,7 +1210,7 @@ export class MiasmaGameEngine {
         const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.05;
         // Twin exhaust outlets sit low on the rear valance. Keep each flame
         // just outside the bumper so the camera sees two distinct jets.
-        const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.30;
+        const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.48;
         const coneGeo = new THREE.ConeGeometry(0.105, 0.58, 16);
         coneGeo.rotateX(Math.PI / 2);
         const coreGeo = new THREE.ConeGeometry(0.055, 0.42, 14);
@@ -1378,8 +1378,8 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.24 + sx * 0.12, 0.18 + sy * 0.1, 0.10);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.08, -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.position.set(-0.24 + sx * 0.12, 0.30 + sy * 0.1, 0.10);
+      this.mainCamera.rotation.set(this.smoothedPitch + 0.02, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
