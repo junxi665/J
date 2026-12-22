@@ -70,9 +70,9 @@ cube("R35_Center_Tunnel",(0,0.43,-0.05),(0.34,0.42,2.05),soft,0.12)
 cube("R35_Center_Tunnel_Carbon_Inlay",(0,0.66,-0.20),(0.28,0.035,1.28),carbon,0.025)
 
 # Dashboard sweeps, instrument binnacle, and passenger fascia
-cube("R35_Dashboard_Main",(0,0.99,-1.13),(1.86,0.42,0.56),soft,0.12, (math.radians(-4),0,0))
-cube("R35_Dashboard_Carbon_Band",(0,1.185,-1.18),(1.74,0.055,0.46),carbon,0.055)
-cube("R35_Dashboard_Lower",(0,0.78,-0.98),(1.72,0.16,0.43),leather,0.07)
+cube("R35_Dashboard_Main",(0,0.94,-1.13),(1.78,0.32,0.48),soft,0.13, (math.radians(-4),0,0))
+cube("R35_Dashboard_Carbon_Band",(0,1.105,-1.18),(1.66,0.045,0.39),carbon,0.045)
+cube("R35_Dashboard_Lower",(0,0.72,-0.98),(1.62,0.13,0.38),leather,0.07)
 cube("R35_Glovebox",(0.60,0.83,-0.91),(0.48,0.19,0.36),soft,0.06)
 # Driver instrument binnacle
 cube("R35_Instrument_Cluster_Hood",(-0.36,1.20,-0.87),(0.70,0.25,0.40),black,0.09)
@@ -130,9 +130,9 @@ for x,side in [(-0.40,"Driver"),(0.40,"Passenger")]:
 
 # Door cards, arm rests, handles, and trim on both sides
 for side in [-1,1]:
-    cube("R35_Door_Inner_Panel",(side*0.84,0.72,0.03),(0.12,0.62,2.20),leather,0.08)
-    cube("R35_Door_Carbon_Trim",(side*0.77,0.93,-0.04),(0.045,0.10,1.72),carbon,0.025)
-    cube("R35_Door_Armrest",(side*0.75,0.66,-0.02),(0.16,0.10,0.82),soft,0.04)
+    cube("R35_Door_Inner_Panel",(side*0.88,0.68,0.03),(0.08,0.48,1.55),leather,0.07)
+    cube("R35_Door_Carbon_Trim",(side*0.82,0.88,-0.04),(0.025,0.07,1.28),carbon,0.02)
+    cube("R35_Door_Armrest",(side*0.80,0.62,-0.02),(0.10,0.07,0.62),soft,0.035)
     bar_between("R35_Door_Handle",(side*0.70,0.87,-0.44),(side*0.70,0.87,-0.18),0.018,alloy)
     # Side mirror stalks and mirror housings, aligned to the driver view
     bar_between("R35_Side_Mirror_Stalk",(side*0.79,1.16,-0.95),(side*0.98,1.20,-1.18),0.025,black)
