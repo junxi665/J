@@ -100,6 +100,13 @@ for x,rad in [(-0.53,0.105),(-0.28,0.105)]:
     torus("R35_Analog_Gauge_Ring",(x,1.17,-0.89),rad,0.009,alloy)
     cyl("R35_Gauge_Face",(x,1.17,-0.895),rad*0.86,0.008,black)
     bar_between("R35_Gauge_Needle",(x,1.17,-0.88),(x+0.035,1.215,-0.88),0.004,red)
+# Outer circular turbine vents at both dashboard ends.
+for side in [-1,1]:
+    torus("R35_Outer_Air_Vent_Ring",(side*0.72,0.90,-0.91),0.067,0.010,alloy)
+    cyl("R35_Outer_Air_Vent_Core",(side*0.72,0.90,-0.914),0.056,0.012,black)
+    for vane in range(6):
+        a=math.tau*vane/6
+        bar_between("R35_Outer_Air_Vent_Vane",(side*0.72,0.90,-0.904),(side*0.72+math.cos(a)*0.045,0.90+math.sin(a)*0.045,-0.904),0.003,alloy)
 # Three center vents and climate controls
 for x in [-0.04,0.12,0.28]:
     cube("R35_Center_Vent",(x,0.88,-0.91),(0.12,0.04,0.03),black,0.012)
@@ -204,6 +211,10 @@ for idx,x in enumerate([-0.08,0.12,0.32]):
 # Steering wheel center medallion and tactile multifunction button clusters.
 cyl("R35_Steering_Hub_Badge_Base",(-0.36,1.045,-0.444),0.043,0.012,alloy)
 cyl("R35_Steering_Hub_Badge",(-0.36,1.045,-0.435),0.031,0.008,black)
+bpy.ops.object.text_add(location=(-0.405,1.029,-0.424),rotation=(0,0,0))
+wheel_logo=bpy.context.object; wheel_logo.name="R35_GT_R_Wheel_Logo"
+wheel_logo.data.body="GT-R"; wheel_logo.data.size=0.034; wheel_logo.data.extrude=0.0008
+wheel_logo.data.materials.append(red)
 for side in [-1,1]:
     for row in range(2):
         for col in range(2):
