@@ -20,6 +20,7 @@ export interface CockpitRig {
   windshieldGlass: THREE.Mesh;
   rpmLeds: THREE.Mesh[];
   updateDashboard: (speedKmh: number, rpm: number, gear: number, boost: number) => void;
+  sideMirrorMaterial: THREE.MeshPhysicalMaterial;
 }
 
 export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
@@ -429,10 +430,11 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
 
   // Subtle fender/door wing mirrors mounted squarely onto the outer lower A-pillar shoulder (zero floating gap)
   const sideMirrorGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x1a2634,
-    roughness: 0.06,
-    metalness: 0.96,
+    color: 0x8c9aa8,
+    roughness: 0.24,
+    metalness: 0.18,
     clearcoat: 1.0,
+    clearcoatRoughness: 0.06,
   });
   for (const side of [-1, 1]) {
     const mirrorUnit = new THREE.Group();
@@ -701,6 +703,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     windshieldGlass,
     rpmLeds,
     updateDashboard,
+    sideMirrorMaterial: sideMirrorGlassMat,
   };
 }
 
