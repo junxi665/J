@@ -42,10 +42,12 @@ interface GameHudProps {
 }
 
 function formatTime(sec: number): string {
-  const mins = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  const tenths = Math.floor((sec * 10) % 10);
-  return `${mins}:${String(s).padStart(2, '0')}.${tenths}`;
+  const safe = Math.max(0, sec);
+  const tenthsTotal = Math.floor(safe * 10 + 1e-6);
+  const mins = Math.floor(tenthsTotal / 600);
+  const seconds = Math.floor((tenthsTotal % 600) / 10);
+  const tenths = tenthsTotal % 10;
+  return `${mins}:${String(seconds).padStart(2, '0')}.${tenths}`;
 }
 
 export function GameHud({
