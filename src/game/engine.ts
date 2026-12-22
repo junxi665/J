@@ -129,6 +129,8 @@ export class MiasmaGameEngine {
 
   private clinger!: ReturnType<typeof buildClingerMonster>;
   private rivalRigs = new Map<string, RivalRig>();
+  private rivalPreviousSpeeds = new Map<string, number>();
+  private r35TailLightBars: THREE.Mesh[] = [];
   private hasLoggedRivalGrid = false;
   private stalkerMeshes: THREE.Group[] = [];
   private pickupMeshes: THREE.Group[] = [];
@@ -445,13 +447,13 @@ export class MiasmaGameEngine {
 
     // Wet asphalt raindrop collision splash ripples spawned precisely where raindrops strike asphalt
     const splashCount = 96;
-    const splashGeo = new THREE.PlaneGeometry(0.28, 0.28);
+    const splashGeo = new THREE.PlaneGeometry(0.62, 0.62);
     splashGeo.rotateX(-Math.PI / 2);
     const splashMat = new THREE.MeshBasicMaterial({
       map: this.textures.rainSplashMap,
       color: 0xdbeafe,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.9,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -1171,6 +1173,16 @@ export class MiasmaGameEngine {
         model.position.z -= center.z;
         this.r35Model.add(model);
 
+        // Real emissive LED brake bars attached to the imported R35 rear fascia.
+        // Their local placement matches the normalized 4.9m vehicle rig.
+        const tailLampMaterial = new THREE.MeshBasicMaterial({ color: 0xff3038, toneMapped: false });
+        for (const side of [-1, 1]) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.035), tailLampMaterial.clone());
+          lamp.position.set(side * 0.67, 0.79, 2.43);
+          this.r35Model.add(lamp);
+          this.r35TailLightBars.push(lamp);
+        }
+
         const attachedSystems = [
           this.playerCar.turretMount,
           this.playerCar.shotgunBarrels,
@@ -1296,10 +1308,13 @@ export class MiasmaGameEngine {
       for (const fp of this.r35FrontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
     }
     const isBraking = this.input.brake;
-    this.playerCar.brakeGlowMat.color.setHex(isBraking ? 0xff4242 : 0xff1e24);
+    this.playerCar.brakeGlowMat.color.setHex(isBraking ? 0xff7777 : 0xff3038);
     for (const bh of this.playerCar.brakeHalos) {
-      (bh.material as THREE.SpriteMaterial).opacity = isBraking ? 0.72 : 0.42;
-      bh.scale.set(isBraking ? 2.15 : 1.55, isBraking ? 0.95 : 0.72, 1);
+      (bh.material as THREE.SpriteMaterial).opacity = isBraking ? 0.98 : 0.78;
+      bh.scale.set(isBraking ? 2.45 : 1.9, isBraking ? 1.05 : 0.88, 1);
+    }
+    for (const lamp of this.r35TailLightBars) {
+      (lamp.material as THREE.MeshBasicMaterial).color.setHex(isBraking ? 0xffeeee : 0xff343a);
     }
     const gearShiftPop =
       this.input.throttle &&
@@ -1393,7 +1408,7 @@ export class MiasmaGameEngine {
           sp.y = drop.groundY + 0.006;
           sp.z = drop.z;
           sp.life = 0;
-          sp.maxLife = 0.24 + Math.random() * 0.14;
+          sp.maxLife = 0.34 + Math.random() * 0.18;
           sp.scale = 0.72 + Math.random() * 0.65;
         }
         const aheadS = p.s - 3 + Math.random() * 62;
@@ -1433,7 +1448,7 @@ export class MiasmaGameEngine {
         continue;
       }
       const prog = sp.life / sp.maxLife;
-      const rippleScale = sp.scale * (0.28 + prog * 0.92);
+      const rippleScale = sp.scale * (0.5 + prog * 1.15);
       _tmpDummy.position.set(sp.x, sp.y, sp.z);
       _tmpDummy.rotation.set(0, 0, 0);
       _tmpDummy.scale.set(rippleScale, 1, rippleScale);
@@ -1603,6 +1618,20 @@ export class MiasmaGameEngine {
       rig.group.rotation.z = THREE.MathUtils.clamp(-r.lateralVel * 0.005, -0.055, 0.055);
 
       for (const wh of rig.wheels) wh.rotation.x -= (r.speed / 0.41) * dt;
+      const previousSpeed = this.rivalPreviousSpeeds.get(r.id) ?? r.speed;
+      const rivalBraking = previousSpeed - r.speed > 0.45;
+      this.rivalPreviousSpeeds.set(r.id, r.speed);
+      rig.tailLightMaterial.color.setHex(rivalBraking ? 0xffffe8 : 0xff343a);
+      for (let flameIndex = 0; flameIndex < rig.exhaustFlames.length; flameIndex++) {
+        const flame = rig.exhaustFlames[flameIndex];
+        const flamePop = r.speed > 24 && Math.sin(this.state.elapsedTime * 23 + flameIndex * 1.7 + r.s * 0.08) > 0.84;
+        flame.visible = flamePop;
+        const flameMesh = flame.children[0] as THREE.Mesh;
+        const flameMat = flameMesh.material as THREE.MeshBasicMaterial;
+        flameMat.opacity = flamePop ? 0.82 : 0;
+        flameMat.color.setHex(0xff9b33);
+        if (flamePop) flame.scale.set(0.88, 0.88, 0.72 + Math.random() * 0.5);
+      }
       // Subtle metallic gunfire glint on hit instead of painting entire car flat orange!
       for (const hm of rig.hitMeshes) {
         (hm.material as THREE.MeshStandardMaterial).emissive.setHex(r.hitFlash > 0 ? 0xff7b47 : 0x000000);
