@@ -28,6 +28,10 @@ screen=mat("R35_Display_Glass",(0.006,0.018,0.025),0.25,0.12)
 rubber=mat("R35_Rubber",(0.012,0.014,0.018),0.0,0.92)
 white=mat("R35_Gauge_Marks",(0.82,0.88,0.93),0.15,0.35)
 amber=mat("R35_Amber_Indicators",(0.95,0.22,0.025),0.1,0.3)
+display_glow=mat("R35_Display_Graphics",(0.02,0.72,0.92),0.0,0.28)
+display_bs=display_glow.node_tree.nodes.get("Principled BSDF")
+display_bs.inputs["Emission Color"].default_value=(0.015,0.48,0.72,1)
+display_bs.inputs["Emission Strength"].default_value=1.8
 
 def finish(o,name,ma,bevel=0):
     o.name=name
@@ -70,12 +74,12 @@ cube("R35_Center_Tunnel",(0,0.43,-0.05),(0.34,0.42,2.05),soft,0.12)
 cube("R35_Center_Tunnel_Carbon_Inlay",(0,0.66,-0.20),(0.28,0.035,1.28),carbon,0.025)
 
 # Dashboard sweeps, instrument binnacle, and passenger fascia
-cube("R35_Dashboard_Main",(0,0.94,-1.13),(1.78,0.32,0.48),soft,0.13, (math.radians(-4),0,0))
-cube("R35_Dashboard_Carbon_Band",(0,1.105,-1.18),(1.66,0.045,0.39),carbon,0.045)
-cube("R35_Dashboard_Lower",(0,0.72,-0.98),(1.62,0.13,0.38),leather,0.07)
-cube("R35_Glovebox",(0.60,0.80,-1.015),(0.44,0.13,0.12),soft,0.045)
+cube("R35_Dashboard_Main",(0,0.92,-1.13),(1.72,0.25,0.42),soft,0.115, (math.radians(-4),0,0))
+cube("R35_Dashboard_Carbon_Band",(0,1.055,-1.17),(1.60,0.035,0.35),carbon,0.03)
+cube("R35_Dashboard_Lower",(0,0.72,-1.00),(1.58,0.11,0.34),leather,0.055)
+cube("R35_Glovebox",(0.60,0.79,-1.005),(0.40,0.10,0.10),soft,0.04)
 # Driver instrument binnacle
-cube("R35_Instrument_Cluster_Hood",(-0.36,1.18,-0.91),(0.62,0.20,0.30),black,0.075)
+cube("R35_Instrument_Cluster_Hood",(-0.36,1.15,-0.91),(0.58,0.16,0.26),black,0.07)
 cube("R35_Instrument_LCD",(-0.36,1.205,-0.655),(0.56,0.16,0.018),screen,0.025)
 # Gauge rings and needles, front-facing toward driver (-Z)
 for x,rad in [(-0.53,0.105),(-0.28,0.105)]:
@@ -162,8 +166,12 @@ for gx, gy, gr in [(-0.36,1.215,0.137),(-0.535,1.215,0.071),(-0.185,1.215,0.071)
     bar_between("R35_Gauge_Pointer",(gx,gy,-0.612),(gx+gr*0.48,gy+gr*0.12,-0.612),0.004,red)
     cyl("R35_Gauge_Hub",(gx,gy,-0.609),0.012,0.006,alloy)
 # OEM-style central display surround and tactile control keys.
-cube("R35_MFD_Surround",(0.06,1.085,-0.744),(0.31,0.21,0.024),alloy,0.022,(math.radians(-10),0,0))
-cube("R35_MFD_Glass",(0.06,1.085,-0.722),(0.255,0.145,0.008),screen,0.012,(math.radians(-10),0,0))
+cube("R35_MFD_Surround",(0.06,1.045,-0.744),(0.265,0.17,0.022),alloy,0.02,(math.radians(-10),0,0))
+cube("R35_MFD_Glass",(0.06,1.045,-0.722),(0.215,0.125,0.008),screen,0.01,(math.radians(-10),0,0))
+# Subtle illuminated telemetry lines on the multifunction display.
+for idx in range(3):
+    cube("R35_MFD_Graphic_Line",(0.045,1.075-idx*0.035,-0.714),(0.13-idx*0.018,0.004,0.003),display_glow,0.001)
+cube("R35_MFD_Graphic_Accent",(0.12,1.015,-0.714),(0.055,0.008,0.003),amber,0.001)
 for side in [-1,1]:
     for idx in range(3):
         cyl("R35_MFD_Hardkey",(0.06+side*0.17,1.15-idx*0.055,-0.735),0.012,0.014,black)
