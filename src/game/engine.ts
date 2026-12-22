@@ -1124,9 +1124,19 @@ export class MiasmaGameEngine {
           { name: 'WheelBkR', label: 'Wheel.Bk.R', front: false, fallback: 'Nissan_GTR_R35_Nismo-007' },
         ];
         const namedNodes = new Map<string, THREE.Object3D>();
+        const wheelCandidates: Array<{name: string; type: string; position: number[]; parent: string}> = [];
         model.traverse((node) => {
           if (node.name) namedNodes.set(node.name, node);
+          if (/wheel|tire|tyre|rim/i.test(node.name)) {
+            wheelCandidates.push({
+              name: node.name,
+              type: node.type,
+              position: [node.position.x, node.position.y, node.position.z].map((v) => Number(v.toFixed(3))),
+              parent: node.parent?.name || '',
+            });
+          }
         });
+        console.info('[R35] wheel node candidates ' + JSON.stringify(wheelCandidates));
         for (const wheel of wheelNodes) {
           const wheelName = wheel.label;
           const wheelPivot = namedNodes.get(wheel.name) ?? namedNodes.get(wheel.fallback)?.parent;
@@ -1378,8 +1388,8 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.24 + sx * 0.12, 0.72 + sy * 0.1, 0.10);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.12, -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.position.set(-0.24 + sx * 0.12, 0.50 + sy * 0.1, 0.38);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.24, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
