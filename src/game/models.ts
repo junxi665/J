@@ -1441,22 +1441,23 @@ export function buildRivalCar(
     color: accentColor,
     fog: false,
     toneMapped: false,
+    depthTest: false,
     side: THREE.DoubleSide,
   });
   const mobileBody = new THREE.Mesh(
-    new THREE.BoxGeometry(1.92, 0.68, 4.55),
+    new THREE.BoxGeometry(2.35, 0.88, 5.0),
     mobileBodyMat
   );
-  mobileBody.position.set(0, 0.88, 0.02);
-  mobileBody.renderOrder = 5;
+  mobileBody.position.set(0, 1.18, 0.02);
+  mobileBody.renderOrder = 40;
   group.add(mobileBody);
 
   const mobileCanopy = new THREE.Mesh(
     new THREE.BoxGeometry(1.34, 0.58, 1.92),
-    new THREE.MeshBasicMaterial({ color: 0x091522, fog: false, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: 0x091522, fog: false, toneMapped: false, depthTest: false })
   );
-  mobileCanopy.position.set(0, 1.48, -0.20);
-  mobileCanopy.renderOrder = 6;
+  mobileCanopy.position.set(0, 1.72, -0.20);
+  mobileCanopy.renderOrder = 41;
   group.add(mobileCanopy);
 
   const canopyGlass = new THREE.Mesh(buildLoftedCanopyGlassGeo(stations), glassMat);
