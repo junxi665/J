@@ -109,6 +109,7 @@ export class MiasmaGameEngine {
   private textures!: ProceduralTexturePack;
   private audio = new HorrorAudioEngine();
   private isSoftwareGl = false;
+  private isMobileDevice = false;
 
   private playerRig = new THREE.Group();
   private cockpit!: CockpitRig;
@@ -189,6 +190,8 @@ export class MiasmaGameEngine {
     this.onPhaseChange = onPhaseChange;
     this.getMirrorBounds = getMirrorBounds;
     this.onCameraModeChange = onCameraModeChange;
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    this.isMobileDevice = coarsePointer || (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 900);
 
     this.initRenderer();
     this.initScene();
@@ -223,14 +226,15 @@ export class MiasmaGameEngine {
   private initRenderer(): void {
     this.isSoftwareGl = this.detectSoftwareWebGL();
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
+      antialias: !this.isSoftwareGl && !this.isMobileDevice,
+      powerPreference: this.isMobileDevice ? 'low-power' : 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.28;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.setPixelRatio(this.isSoftwareGl || this.isMobileDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    // Mobile devices use a lower thermal-load profile: no real-time shadow maps.
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isMobileDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = true;
 
@@ -332,7 +336,7 @@ export class MiasmaGameEngine {
 
     const moonLight = new THREE.DirectionalLight(0xaad0f5, 0.55);
     moonLight.position.set(120, 180, -80);
-    if (!this.isSoftwareGl) {
+    if (!this.isSoftwareGl && !this.isMobileDevice) {
       moonLight.castShadow = true;
       moonLight.shadow.mapSize.set(1024, 1024);
       moonLight.shadow.bias = -0.0005;
@@ -403,7 +407,7 @@ export class MiasmaGameEngine {
 
     // Player vehicle rig: flagship widebody GT chase car + optional first-person cockpit + headlights + cameras
     this.cockpit = buildCockpit(this.textures);
-    this.sideMirrorTarget = new THREE.WebGLRenderTarget(320, 160, {
+    this.sideMirrorTarget = new THREE.WebGLRenderTarget(this.isMobileDevice ? 160 : 320, this.isMobileDevice ? 80 : 160, {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
@@ -1720,7 +1724,7 @@ export class MiasmaGameEngine {
 
     // Low-frequency left wing-mirror render: a genuine rear-left road view, not a static reflection.
     if (this.cameraMode === 'cockpit' && (this.state.phase === 'playing' || this.state.phase === 'paused')) {
-      this.sideMirrorFrame = (this.sideMirrorFrame + 1) % 3;
+      this.sideMirrorFrame = (this.sideMirrorFrame + 1) % (this.isMobileDevice ? 6 : 3);
       if (this.sideMirrorFrame === 0) {
         const savedPosition = this.rearCamera.position.clone();
         const savedQuaternion = this.rearCamera.quaternion.clone();
@@ -1753,7 +1757,8 @@ export class MiasmaGameEngine {
     // 2. Compact 3D Rearview Mirror scissor pass ONLY in cockpit mode!
     if (
       this.cameraMode === 'cockpit' &&
-      (this.state.phase === 'playing' || this.state.phase === 'paused')
+      (this.state.phase === 'playing' || this.state.phase === 'paused') &&
+      (!this.isMobileDevice || this.sideMirrorFrame % 3 === 0)
     ) {
       const mb = this.getMirrorBounds();
       if (mb && mb.width > 32 && mb.height > 16) {
@@ -1812,6 +1817,11 @@ export class MiasmaGameEngine {
   private tick = (): void => {
     if (this.disposed) return;
     const now = performance.now();
+    // Cap mobile simulation + rendering to 40 FPS to reduce sustained GPU/CPU heat.
+    if (this.isMobileDevice && now - this.lastTime < 25) {
+      this.frameId = requestAnimationFrame(this.tick);
+      return;
+    }
     // Keep real elapsed wall time for the race clock; simulation physics applies its own fixed-step cap.
     const rawDt = Math.min(0.25, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
