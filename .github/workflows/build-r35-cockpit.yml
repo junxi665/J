@@ -2,6 +2,8 @@ name: Build R35 cockpit with Blender
 on:
   push:
     branches: [main]
+    paths:
+      - 'scripts/blender/build_r35_cockpit.py'
   workflow_dispatch:
 permissions:
   contents: write
