@@ -145,7 +145,7 @@ export default function App() {
         controlLayout={controlLayout}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
-        onOpenSettings={openControlEditor}
+        onOpenSettings={openGameSettings}
         onToggleCamera={() => engineRef.current?.toggleCameraView()}
         onManualReset={() => engineRef.current?.triggerManualResetFromUi()}
         onToggleMute={() => engineRef.current?.toggleMute()}
