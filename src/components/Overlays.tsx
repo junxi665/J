@@ -1,9 +1,11 @@
 import React from 'react';
-import { ChevronRight, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, RotateCcw, SlidersHorizontal, Maximize2, Minimize2 } from 'lucide-react';
 import type { HudSnapshot } from '../game/types';
 
 interface OverlaysProps {
   hud: HudSnapshot;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onStart: () => void;
   onOpenSettings: () => void;
   onResume: () => void;
@@ -20,6 +22,8 @@ function formatTime(sec: number): string {
 
 export function Overlays({
   hud,
+  isFullscreen,
+  onToggleFullscreen,
   onStart,
   onOpenSettings,
   onResume,
@@ -84,6 +88,20 @@ export function Overlays({
                 </span>
               </span>
               <ChevronRight className="h-5 w-5 text-amber-200 transition-transform duration-150 group-hover:translate-x-1" />
+            </button>
+
+            {/* Fullscreen display toggle */}
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              aria-label={isFullscreen ? '退出全螢幕' : '進入全螢幕'}
+              className="flex h-[50px] w-[220px] cursor-pointer items-center justify-center gap-2 border border-white/22 bg-[#12161d]/95 px-6 font-display text-sm font-bold italic tracking-[0.18em] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_rgba(0,0,0,0.72)] transition-colors hover:border-amber-400/70 hover:bg-[#1a202b] hover:text-white sm:h-[58px] sm:w-[196px]"
+              style={{
+                clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)',
+              }}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4 text-amber-400" /> : <Maximize2 className="h-4 w-4 text-amber-400" />}
+              <span>{isFullscreen ? '退出全螢幕' : '全螢幕'}</span>
             </button>
 
             {/* Secondary Button: Customize Controls */}
