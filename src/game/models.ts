@@ -487,7 +487,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   // 4. Centered flat-bottom D-shaped sport steering wheel with aluminum Y-spokes & red 12-o'clock marker
   const steeringWheel = new THREE.Group();
   steeringWheel.position.set(0, -0.33, -0.22);
-  steeringWheel.scale.setScalar(1.72);
+  steeringWheel.scale.setScalar(1.15);
   steeringWheel.rotation.x = -0.32;
   const rimShape = new THREE.Shape();
   rimShape.moveTo(-0.176, -0.095);
