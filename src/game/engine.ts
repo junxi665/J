@@ -1091,10 +1091,28 @@ export class MiasmaGameEngine {
           }
         });
 
-        // Separate the four wheel assemblies into steer pivots and spin groups.
+        // Resolve wheel pivots from the complete imported scene hierarchy.
+        // Traverse explicitly because some GLTFLoader builds do not return the
+        // named, non-mesh pivot nodes through getObjectByName().
         const wheelNames = ['Wheel.Ft.L', 'Wheel.Ft.R', 'Wheel.Bk.L', 'Wheel.Bk.R'];
-        for (const wheelName of wheelNames) {
-          const wheelPivot = model.getObjectByName(wheelName);
+        const namedNodes = new Map<string, THREE.Object3D>();
+        const hierarchyNames: string[] = [];
+        model.traverse((node) => {
+          if (node.name) {
+            namedNodes.set(node.name, node);
+            hierarchyNames.push(node.name);
+          }
+        });
+        console.info('[R35] Imported scene nodes', hierarchyNames);
+        const fallbackWheelMeshes = [
+          'Nissan GTR R35 Nismo-012.001',
+          'Nissan GTR R35 Nismo-012',
+          'Nissan GTR R35 Nismo-007.001',
+          'Nissan GTR R35 Nismo-007',
+        ];
+        for (let wheelIndex = 0; wheelIndex < wheelNames.length; wheelIndex++) {
+          const wheelName = wheelNames[wheelIndex];
+          const wheelPivot = namedNodes.get(wheelName) ?? namedNodes.get(fallbackWheelMeshes[wheelIndex])?.parent;
           if (!wheelPivot || !wheelPivot.parent) {
             console.warn('[R35] Missing wheel assembly:', wheelName);
             continue;
@@ -1251,7 +1269,7 @@ export class MiasmaGameEngine {
       // Driver eye point aligned to the R35 cockpit assembly: low enough to
       // clear the windshield header and far enough back to reveal the wheel,
       // gloved hands, dashboard and the road through the windshield.
-      this.mainCamera.position.set(-0.025 + sx * 0.55, 0.14 + sy * 0.55, -0.02);
+      this.mainCamera.position.set(-0.025 + sx * 0.55, 0.30 + sy * 0.35, 0.28);
       this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
