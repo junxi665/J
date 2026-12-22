@@ -169,3 +169,5 @@ for obj in bpy.context.selected_objects:
 # Export binary glTF
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_texcoords=True,export_normals=True,export_materials='EXPORT',export_cameras=False,export_lights=False)
 print("R35_COCKPIT_EXPORTED",OUT,"objects",len(bpy.context.selected_objects))
+
+# Build revision: cloud Blender execution.
