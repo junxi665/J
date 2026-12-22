@@ -206,7 +206,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     new THREE.BoxGeometry(0.64, 0.31, 0.085),
     new THREE.MeshStandardMaterial({ color: 0x070a0f, roughness: 0.48, metalness: 0.34 })
   );
-  clusterHousing.position.set(0, -0.12, -0.91);
+  clusterHousing.position.set(0, -0.27, -0.91);
   group.add(clusterHousing);
   const displayCanvas = document.createElement('canvas');
   displayCanvas.width = 768;
@@ -279,7 +279,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     new THREE.PlaneGeometry(0.60, 0.27),
     new THREE.MeshBasicMaterial({ map: displayTexture, toneMapped: false })
   );
-  displayScreen.position.set(0, -0.12, -0.862);
+  displayScreen.position.set(0, -0.27, -0.862);
   group.add(displayScreen);
 
   // Lower windshield black vent cowl grille strip
@@ -417,15 +417,15 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   const mirrorStem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.14, 8), gunMetalMat);
   mirrorStem.position.set(0, 0.84, -0.78);
   const rearMirror = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.105, 0.055),
+    new THREE.BoxGeometry(0.42, 0.075, 0.045),
     new THREE.MeshStandardMaterial({ color: 0x090d13, roughness: 0.22, metalness: 0.72 })
   );
-  rearMirror.position.set(0, 0.78, -0.78);
+  rearMirror.position.set(0, 0.80, -0.78);
   const rearMirrorGlass = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.425, 0.078),
+    new THREE.PlaneGeometry(0.39, 0.052),
     new THREE.MeshPhysicalMaterial({ color: 0x34404b, roughness: 0.12, metalness: 0.9, clearcoat: 1 })
   );
-  rearMirrorGlass.position.set(0, 0.78, -0.748);
+  rearMirrorGlass.position.set(0, 0.80, -0.748);
   group.add(roofBrow, roofLiner, mirrorStem, rearMirror, rearMirrorGlass);
 
   // Subtle fender/door wing mirrors mounted squarely onto the outer lower A-pillar shoulder (zero floating gap)
@@ -486,7 +486,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
 
   // 4. Centered flat-bottom D-shaped sport steering wheel with aluminum Y-spokes & red 12-o'clock marker
   const steeringWheel = new THREE.Group();
-  steeringWheel.position.set(0, -0.33, -0.22);
+  steeringWheel.position.set(0, -0.055, -0.22);
   steeringWheel.scale.setScalar(1.15);
   steeringWheel.rotation.x = -0.32;
   const rimShape = new THREE.Shape();
