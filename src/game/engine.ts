@@ -1208,13 +1208,39 @@ export class MiasmaGameEngine {
           rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
           this.r35Model.add(rearGlow);
         }
+
+        // 2013 R35 signature: four separate circular rear lamps, two per side.
+        // Keep the rings physically attached to the measured rear fascia bounds.
+        const lampOuterMat = new THREE.MeshStandardMaterial({
+          color: 0x171015, metalness: 0.82, roughness: 0.28,
+          emissive: 0x26050a, emissiveIntensity: 0.55,
+        });
+        const lampLedMat = new THREE.MeshBasicMaterial({
+          color: 0xff2436, toneMapped: false,
+        });
+        const lampOuterGeo = new THREE.TorusGeometry(0.112, 0.026, 10, 28);
+        const lampLedGeo = new THREE.TorusGeometry(0.086, 0.014, 8, 28);
+        const lampY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.39;
+        const lampSpacing = rearWidth * 0.115;
+        const lampSide = rearWidth * 0.285;
+        for (const side of [-1, 1]) {
+          for (const offset of [-lampSpacing, lampSpacing]) {
+            const lamp = new THREE.Group();
+            lamp.name = 'R35_Round_Tail_Lamp';
+            lamp.position.set(side * lampSide + offset, lampY, rearZ + 0.045);
+            const housing = new THREE.Mesh(lampOuterGeo, lampOuterMat);
+            const ledRing = new THREE.Mesh(lampLedGeo, lampLedMat);
+            lamp.add(housing, ledRing);
+            this.r35Model.add(lamp);
+          }
+        }
         const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.18;
         // Twin exhaust outlets sit low on the rear valance. Keep each flame
         // just outside the bumper so the camera sees two distinct jets.
         const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.22;
-        const coneGeo = new THREE.ConeGeometry(0.052, 0.15, 16);
+        const coneGeo = new THREE.ConeGeometry(0.024, 0.065, 14);
         coneGeo.rotateX(Math.PI / 2);
-        const coreGeo = new THREE.ConeGeometry(0.028, 0.11, 14);
+        const coreGeo = new THREE.ConeGeometry(0.012, 0.045, 12);
         coreGeo.rotateX(Math.PI / 2);
         for (const x of [-exhaustX, exhaustX]) {
           const flame = new THREE.Group();
@@ -1229,45 +1255,9 @@ export class MiasmaGameEngine {
             color: 0xffdf8a, transparent: true, opacity: 1,
             blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
           }));
-          outer.position.z = 0.055;
-          inner.position.z = 0.045;
-          // Camera-facing flame silhouettes guarantee a clearly readable jet
-          // from the rear chase view even when the low-poly exhaust tubes occlude.
-          const outerShape = new THREE.Shape();
-          outerShape.moveTo(-0.085, 0.0);
-          outerShape.quadraticCurveTo(-0.065, 0.045, -0.028, 0.085);
-          outerShape.lineTo(0, 0.15);
-          outerShape.lineTo(0.028, 0.085);
-          outerShape.quadraticCurveTo(0.065, 0.045, 0.052, 0.0);
-          outerShape.closePath();
-          const innerShape = new THREE.Shape();
-          innerShape.moveTo(-0.04, 0.0);
-          innerShape.quadraticCurveTo(-0.03, 0.045, 0, 0.11);
-          innerShape.quadraticCurveTo(0.03, 0.045, 0.025, 0.0);
-          innerShape.closePath();
-          const outerSilhouette = new THREE.Mesh(
-            new THREE.ShapeGeometry(outerShape),
-            new THREE.MeshBasicMaterial({
-              color: 0xff4b0b, transparent: true, opacity: 0.96,
-              blending: THREE.AdditiveBlending, depthWrite: false,
-              depthTest: false, side: THREE.DoubleSide, toneMapped: false,
-            })
-          );
-          const innerSilhouette = new THREE.Mesh(
-            new THREE.ShapeGeometry(innerShape),
-            new THREE.MeshBasicMaterial({
-              color: 0xffdf8a, transparent: true, opacity: 0.98,
-              blending: THREE.AdditiveBlending, depthWrite: false,
-              depthTest: false, side: THREE.DoubleSide, toneMapped: false,
-            })
-          );
-          outerSilhouette.position.z = 0.18;
-          outerSilhouette.rotation.z = 0;
-          innerSilhouette.position.z = 0.195;
-          innerSilhouette.rotation.z = 0;
-          outerSilhouette.renderOrder = 999;
-          innerSilhouette.renderOrder = 1000;
-          flame.add(outer, inner, outerSilhouette, innerSilhouette);
+          outer.position.z = 0.012;
+          inner.position.z = 0.01;
+          flame.add(outer, inner);
           this.r35Model.add(flame);
           this.r35ExhaustFlames.push(flame);
         }
@@ -1379,8 +1369,8 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.32 + sx * 0.10, 0.60 + sy * 0.08, 0.42);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.065, -this.smoothedSteer * 0.014, latRoll + sz);
+      this.mainCamera.position.set(0.08 + sx * 0.08, 0.88 + sy * 0.06, 0.34);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.025, -this.smoothedSteer * 0.012, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
@@ -1407,7 +1397,8 @@ export class MiasmaGameEngine {
       this.input.throttle &&
       p.speed > 24 &&
       Math.sin(this.state.elapsedTime * 54) > 0.965;
-    const showFlames = this.state.nitroActive || p.speed > 18 || gearShiftPop;
+    const exhaustPulse = this.input.throttle && p.speed > 24 && Math.sin(this.state.elapsedTime * 54) > 0.975;
+    const showFlames = this.state.nitroActive || gearShiftPop || exhaustPulse;
     for (const fl of this.r35ExhaustFlames) {
       fl.visible = showFlames;
       if (!showFlames) continue;
@@ -1415,12 +1406,12 @@ export class MiasmaGameEngine {
       const inner = fl.children[1] as THREE.Mesh;
       const outerMat = outer.material as THREE.MeshBasicMaterial;
       const innerMat = inner.material as THREE.MeshBasicMaterial;
-      outerMat.opacity = this.state.nitroActive ? 0.94 : 0.88;
-      innerMat.opacity = this.state.nitroActive ? 0.9 : 0.96;
+      outerMat.opacity = this.state.nitroActive ? 0.72 : 0.48;
+      innerMat.opacity = this.state.nitroActive ? 0.82 : 0.58;
       outerMat.color.setHex(0xff4b0b);
       innerMat.color.setHex(0xffdf8a);
       const pulse = 0.86 + Math.random() * 0.34;
-      fl.scale.set(1.2 * pulse, 1.2 * pulse, 1.15 + Math.random() * 0.45);
+      fl.scale.set(0.72 * pulse, 0.72 * pulse, 0.70 + Math.random() * 0.18);
     }
     const sprayAmt = Math.min(0.42, (p.speed / 58) * 0.36);
     for (let i = 0; i < this.playerCar.sprayPlumes.length; i++) {
