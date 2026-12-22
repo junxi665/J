@@ -168,9 +168,7 @@ export class MiasmaGameEngine {
   private input: InputState = createEmptyInput();
   private frameId = 0;
   private lastTime = 0;
-  private frameIntervalMs = 1000 / 30;
-  private graphicsQuality:'low'|'medium'|'high'|'ultra'='medium';
-  private moonLight?:THREE.DirectionalLight;
+  private frameIntervalMs = 1000 / 60;
   private hudEmitAcc = 0;
   private disposed = false;
   private wheelSpin = 0;
@@ -211,13 +209,6 @@ export class MiasmaGameEngine {
     this.tick();
   }
 
-  setFrameRate(fps: number): void {
-    const safeFps = [30, 60, 90, 120].includes(fps) ? fps : 30;
-    this.frameIntervalMs = 1000 / safeFps;
-  }
-
-  setGraphicsQuality(q:'low'|'medium'|'high'|'ultra'):void{this.graphicsQuality=q;if(!this.renderer)return;const ratio={low:.75,medium:1,high:1.5,ultra:2}[q];this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));this.renderer.setSize(this.container.clientWidth||innerWidth,this.container.clientHeight||innerHeight);const shadows=!this.isSoftwareGl&&(q==='high'||q==='ultra');this.renderer.shadowMap.enabled=shadows;if(this.moonLight){this.moonLight.castShadow=shadows;this.moonLight.shadow.mapSize.set(q==='ultra'?2048:1024,q==='ultra'?2048:1024);this.moonLight.shadow.needsUpdate=true;}}
-
   private detectSoftwareWebGL(): boolean {
     try {
       const probe = document.createElement('canvas');
@@ -242,9 +233,9 @@ export class MiasmaGameEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.28;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio||1,{low:.75,medium:1,high:1.5,ultra:2}[this.graphicsQuality]));
+    this.renderer.setPixelRatio(this.isSoftwareGl || this.isMobileDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     // Mobile devices use a lower thermal-load profile: no real-time shadow maps.
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl && (this.graphicsQuality==='high'||this.graphicsQuality==='ultra');
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isMobileDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = true;
 
@@ -345,9 +336,8 @@ export class MiasmaGameEngine {
     this.scene.add(this.hemiLight);
 
     const moonLight = new THREE.DirectionalLight(0xaad0f5, 0.55);
-    this.moonLight=moonLight;
     moonLight.position.set(120, 180, -80);
-    if (!this.isSoftwareGl && (this.graphicsQuality==='high'||this.graphicsQuality==='ultra')) {
+    if (!this.isSoftwareGl && !this.isMobileDevice) {
       moonLight.castShadow = true;
       moonLight.shadow.mapSize.set(1024, 1024);
       moonLight.shadow.bias = -0.0005;
@@ -430,8 +420,8 @@ export class MiasmaGameEngine {
     this.cockpit.group.visible = false;
     this.playerCar = buildPlayerGtCar(this.textures);
     this.playerCar.group.position.set(0, -1.27, 0);
-    // Keep the known player vehicle visible until the R35 GLB has loaded successfully.
-    this.playerCar.group.visible = true;
+    // The uploaded R35 GLB is the only visible player vehicle; hide the legacy placeholder body.
+    this.playerCar.group.visible = false;
     this.r35Model.position.set(0, -1.27, 0);
     this.r35Model.visible = false;
     this.playerRig.add(this.cockpit.group);
@@ -887,14 +877,10 @@ export class MiasmaGameEngine {
 
   toggleCameraView(): CameraViewMode {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
-    // Both camera modes render the uploaded R35 exterior. Driver mode layers
-    // the animated cockpit controls over the same GLB because the source model
-    // contains no factory interior meshes.
-    this.cockpit.group.visible = this.cameraMode === 'cockpit';
+    // Both camera modes use the uploaded R35 GLB; first-person places the camera inside it.
+    this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
-    // The R35 exterior is shown in chase view. In cockpit view the camera
-    // uses the attached R35 driver cockpit so exterior roof/body panels cannot occlude it.
-    this.r35Model.visible = this.r35Loaded && this.cameraMode === 'chase';
+    this.r35Model.visible = this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1180,10 +1166,9 @@ export class MiasmaGameEngine {
 
         this.playerCar.group.visible = false;
         this.r35Loaded = true;
-        // Keep the uploaded R35 as the player car. Show its exterior in chase
-        // view and the attached driver cockpit in first-person.
-        this.cockpit.group.visible = this.cameraMode === 'cockpit';
-        this.r35Model.visible = this.cameraMode === 'chase';
+        // The original uploaded R35 model remains visible in both camera views.
+        this.cockpit.group.visible = false;
+        this.r35Model.visible = true;
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
           scale,
@@ -1195,8 +1180,8 @@ export class MiasmaGameEngine {
       (error) => {
         this.r35Loaded = false;
         this.r35Model.visible = false;
-        this.playerCar.group.visible = true;
-        console.error('[R35] Failed to load /R35.glb; temporarily restoring the player fallback to prevent an invisible vehicle.', error);
+        this.playerCar.group.visible = false;
+        console.error('[R35] Failed to load /R35.glb; the legacy placeholder vehicle is intentionally hidden.', error);
       },
     );
   }
@@ -1244,12 +1229,10 @@ export class MiasmaGameEngine {
     const sz = (Math.random() - 0.5) * 0.04 * shakeAmt;
 
     const isChase = this.cameraMode === 'chase';
-    // The imported Nissan R35 is the single player vehicle. In chase view,
-    // render its original exterior; in first-person, show the attached live
-    // R35 cockpit rig rather than looking through opaque exterior body panels.
-    this.cockpit.group.visible = !isChase;
-    this.playerCar.group.visible = !this.r35Loaded;
-    this.r35Model.visible = this.r35Loaded && isChase &&
+    // Original uploaded R35 GLB is the player car in both chase and first-person modes.
+    this.cockpit.group.visible = false;
+    this.playerCar.group.visible = false;
+    this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
 
     const aspect = this.mainCamera.aspect || 1.6;
@@ -1267,14 +1250,8 @@ export class MiasmaGameEngine {
       this.mainCamera.rotation.set(pitchDown, yawTurn, roll);
     } else {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
-      // Driver eye point: slightly higher and farther back than the original near-origin
-      // camera, with a controlled downward pitch so the steering wheel, dashboard and
-      // sculpted hood all remain visible instead of looking like a bare road camera.
-      // Driver eye point sits just forward of the steering column; keep the windshield aperture dominant.
-      // Driver eye point aligned to the R35 cockpit assembly: low enough to
-      // clear the windshield header and far enough back to reveal the wheel,
-      // gloved hands, dashboard and the road through the windshield.
-      this.mainCamera.position.set(-0.025 + sx * 0.55, 0.30 + sy * 0.35, 0.28);
+      // Driver-eye camera sits inside the original R35 GLB cabin, not the legacy generated cockpit.
+      this.mainCamera.position.set(-0.34 + sx * 0.55, -0.22 + sy * 0.35, 0.12);
       this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
