@@ -1045,7 +1045,7 @@ export function buildPlayerGtCar(textures: ProceduralTexturePack): PlayerCarRig 
   group.add(bodyMesh);
 
   const rivalGlassMat = glassMat.clone();
-  rivalGlassMat.depthTest = false;
+  rivalGlassMat.depthTest = true;
   const canopyGlass = new THREE.Mesh(buildLoftedCanopyGlassGeo(stations), rivalGlassMat);
   group.add(canopyGlass);
 
@@ -1383,7 +1383,7 @@ export function buildRivalCar(
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color).lerp(new THREE.Color(accentColor), 0.48),
     emissive: new THREE.Color(accentColor),
-    emissiveIntensity: 0.72,
+    emissiveIntensity: 0.42,
     toneMapped: false,
     roughness: 0.32,
     metalness: 0.42,
@@ -1391,7 +1391,7 @@ export function buildRivalCar(
     clearcoatRoughness: 0.11,
     envMapIntensity: 1.6,
     side: THREE.DoubleSide,
-    depthTest: false,
+    depthTest: true,
     depthWrite: true,
     toneMapped: false,
   });
