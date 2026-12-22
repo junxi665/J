@@ -29,7 +29,7 @@ interface GameHudProps {
   controlLayout: ControlLayoutMap;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
-  onOpenSettings: () => void;
+  onOpenControls: () => void;
   onToggleCamera: () => void;
   onManualReset: () => void;
   onToggleMute: () => void;
@@ -58,7 +58,7 @@ export function GameHud({
   controlLayout,
   isFullscreen,
   onToggleFullscreen,
-  onOpenSettings,
+  onOpenControls,
   onToggleCamera,
   onManualReset,
   onToggleMute,
@@ -311,7 +311,7 @@ export function GameHud({
             tabIndex={-1}
             onClick={(e) => {
               e.currentTarget.blur();
-              onOpenSettings();
+              onOpenControls();
             }}
             aria-label="按鍵設定"
             className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
