@@ -412,7 +412,6 @@ export class MiasmaGameEngine {
     this.playerRig.add(this.r35Model);
     this.playerRig.add(this.r35CockpitInterior);
     this.loadR35Vehicle();
-    this.loadR35CockpitInterior();
     this.playerRig.add(this.mainCamera);
     this.mainCamera.position.set(0, 1.05, 6.2);
 
@@ -858,11 +857,12 @@ export class MiasmaGameEngine {
 
   toggleCameraView(): CameraViewMode {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
-    // Both camera modes use the uploaded R35 GLB; first-person places the camera inside it.
+    // Use the same complete 2013 R35 GLB in both views. In cockpit mode the
+    // camera sits inside the imported cabin; no procedural cockpit is overlaid.
     this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
-    this.r35CockpitInterior.visible = this.r35CockpitLoaded && !isChase;
-    this.r35Model.visible = this.r35Loaded && this.cameraMode === 'chase';
+    this.r35CockpitInterior.visible = false;
+    this.r35Model.visible = this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1068,7 +1068,7 @@ export class MiasmaGameEngine {
     // Register the decoder before load() or GLTFLoader rejects the vehicle asset.
     loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(
-      '/R35.glb?v=d58c583626c84fcc37a37378091ed7fe4a4cf849dd1b0a688d785be3263cfe96',
+      '/R35_2013.glb?v=8437f5837a8a7c1a96a1d3b77bc9f21412556bb3dfa9acd01c157aae8f463382',
       (gltf) => {
         const model = gltf.scene;
         model.name = 'R35_Player_Vehicle';
@@ -1077,7 +1077,8 @@ export class MiasmaGameEngine {
         const sourceFloor = model.getObjectByName('Plane');
         sourceFloor?.parent?.remove(sourceFloor);
 
-        // This R35 asset faces +Z. The game track uses -Z as the forward direction.
+        // The imported Sketchfab GLB is Z-forward after its root-axis conversion.
+        // Match the game's -Z forward convention.
         model.rotation.y = Math.PI;
 
         const mirrorCandidates: string[] = [];
@@ -1097,9 +1098,9 @@ export class MiasmaGameEngine {
             for (const material of materials) {
               if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
                 material.envMapIntensity = Math.max(material.envMapIntensity || 1, 1.15);
-                if (/glass|windshield/i.test(material.name)) {
+                if (/glass|windshield|^window$/i.test(material.name)) {
                   material.transparent = true;
-                  material.opacity = /windshield/i.test(material.name) ? 0.12 : 0.2;
+                  material.opacity = /windshield|^window$/i.test(material.name) ? 0.14 : 0.2;
                   material.depthWrite = false;
                   material.roughness = Math.min(material.roughness, 0.16);
                   material.needsUpdate = true;
@@ -1189,9 +1190,9 @@ export class MiasmaGameEngine {
         this.r35Loaded = true;
         // Keep the exterior R35 body hidden in first-person so it cannot occlude the driver's view.
         this.cockpit.group.visible = false;
-        this.r35Model.visible = this.cameraMode === 'chase';
+        this.r35Model.visible = true;
         console.info('[R35] mirror candidates', mirrorCandidates);
-        console.info('[R35] GLB vehicle loaded', {
+        console.info('[R35] GLB vehicle loaded', { asset: '2013 Nissan GT-R Black Edition',
           dimensions: { x: size.x, y: size.y, z: size.z },
           scale,
           animatedWheelAssemblies: this.r35Wheels.length,
@@ -1251,10 +1252,11 @@ export class MiasmaGameEngine {
     const sz = (Math.random() - 0.5) * 0.04 * shakeAmt;
 
     const isChase = this.cameraMode === 'chase';
-    // The exterior R35 body is shown only in chase view; the separate cockpit GLB supplies first-person geometry.
+    // The imported complete R35 model supplies both exterior and cabin geometry.
+    // Keep it present in cockpit view so the real dashboard, seats and wheel surround the camera.
     this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
-    this.r35Model.visible = this.r35Loaded && isChase &&
+    this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
 
     const aspect = this.mainCamera.aspect || 1.6;
@@ -1272,9 +1274,10 @@ export class MiasmaGameEngine {
       this.mainCamera.rotation.set(pitchDown, yawTurn, roll);
     } else {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
-      // Driver-eye camera sits inside the original R35 GLB cabin, not the legacy generated cockpit.
-      // Keep the driver's left-side mirror in view while raising the eye above the dashboard.
-      this.mainCamera.position.set(-0.36 + sx * 0.18, 0.13 + sy * 0.12, 0.30);
+      // Driver-eye camera sits inside the imported 2013 R35 cabin.
+      // The model's normalized ground plane is at -1.27 relative to the rig;
+      // this eye height places the view around the driver's seated eye line.
+      this.mainCamera.position.set(-0.36 + sx * 0.18, -0.22 + sy * 0.12, 0.30);
       this.mainCamera.rotation.set(this.smoothedPitch - 0.045, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
