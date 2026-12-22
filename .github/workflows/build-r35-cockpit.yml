@@ -15,12 +15,12 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Create cockpit GLB
         env:
           COCKPIT_OUT: /tmp/R35_Cockpit.glb
         run: |
-          blender --background --factory-startup --python /tmp/build_r35_cockpit.py
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --factory-startup --python /tmp/build_r35_cockpit.py
           test -s /tmp/R35_Cockpit.glb
           ls -lh /tmp/R35_Cockpit.glb
       - name: Upload generated GLB to game repository
