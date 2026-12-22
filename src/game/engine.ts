@@ -168,7 +168,9 @@ export class MiasmaGameEngine {
   private input: InputState = createEmptyInput();
   private frameId = 0;
   private lastTime = 0;
-  private frameIntervalMs = 25;
+  private frameIntervalMs = 1000 / 30;
+  private graphicsQuality:'low'|'medium'|'high'|'ultra'='medium';
+  private moonLight?:THREE.DirectionalLight;
   private hudEmitAcc = 0;
   private disposed = false;
   private wheelSpin = 0;
@@ -214,6 +216,8 @@ export class MiasmaGameEngine {
     this.frameIntervalMs = 1000 / safeFps;
   }
 
+  setGraphicsQuality(q:'low'|'medium'|'high'|'ultra'):void{this.graphicsQuality=q;if(!this.renderer)return;const ratio={low:.75,medium:1,high:1.5,ultra:2}[q];this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));this.renderer.setSize(this.container.clientWidth||innerWidth,this.container.clientHeight||innerHeight);const shadows=!this.isSoftwareGl&&(q==='high'||q==='ultra');this.renderer.shadowMap.enabled=shadows;if(this.moonLight){this.moonLight.castShadow=shadows;this.moonLight.shadow.mapSize.set(q==='ultra'?2048:1024,q==='ultra'?2048:1024);this.moonLight.shadow.needsUpdate=true;}}
+
   private detectSoftwareWebGL(): boolean {
     try {
       const probe = document.createElement('canvas');
@@ -238,9 +242,9 @@ export class MiasmaGameEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.28;
-    this.renderer.setPixelRatio(this.isSoftwareGl || this.isMobileDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio||1,{low:.75,medium:1,high:1.5,ultra:2}[this.graphicsQuality]));
     // Mobile devices use a lower thermal-load profile: no real-time shadow maps.
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isMobileDevice;
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && (this.graphicsQuality==='high'||this.graphicsQuality==='ultra');
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = true;
 
@@ -341,8 +345,9 @@ export class MiasmaGameEngine {
     this.scene.add(this.hemiLight);
 
     const moonLight = new THREE.DirectionalLight(0xaad0f5, 0.55);
+    this.moonLight=moonLight;
     moonLight.position.set(120, 180, -80);
-    if (!this.isSoftwareGl && !this.isMobileDevice) {
+    if (!this.isSoftwareGl && (this.graphicsQuality==='high'||this.graphicsQuality==='ultra')) {
       moonLight.castShadow = true;
       moonLight.shadow.mapSize.set(1024, 1024);
       moonLight.shadow.bias = -0.0005;
