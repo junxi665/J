@@ -1274,7 +1274,7 @@ export class MiasmaGameEngine {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
       // Driver-eye camera sits inside the original R35 GLB cabin, not the legacy generated cockpit.
       // Keep the driver's left-side mirror in view while raising the eye above the dashboard.
-      this.mainCamera.position.set(-0.36 + sx * 0.18, 0.08 + sy * 0.12, 0.12);
+      this.mainCamera.position.set(-0.36 + sx * 0.18, 0.13 + sy * 0.12, 0.30);
       this.mainCamera.rotation.set(this.smoothedPitch - 0.045, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
