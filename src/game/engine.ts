@@ -871,8 +871,10 @@ export class MiasmaGameEngine {
 
   toggleCameraView(): CameraViewMode {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
-    // Both camera modes render the exact same uploaded R35 GLB.
-    this.cockpit.group.visible = false;
+    // Both camera modes render the uploaded R35 exterior. Driver mode layers
+    // the animated cockpit controls over the same GLB because the source model
+    // contains no factory interior meshes.
+    this.cockpit.group.visible = this.cameraMode === 'cockpit';
     this.playerCar.group.visible = false;
     this.r35Model.visible = this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
@@ -1045,7 +1047,7 @@ export class MiasmaGameEngine {
   private loadR35Vehicle(): void {
     const loader = new GLTFLoader();
     loader.load(
-      '/R35.glb',
+      '/R35.glb?v=d58c583',
       (gltf) => {
         const model = gltf.scene;
         model.name = 'R35_Player_Vehicle';
@@ -1067,6 +1069,13 @@ export class MiasmaGameEngine {
             for (const material of materials) {
               if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
                 material.envMapIntensity = Math.max(material.envMapIntensity || 1, 1.15);
+                if (/glass|windshield/i.test(material.name)) {
+                  material.transparent = true;
+                  material.opacity = /windshield/i.test(material.name) ? 0.12 : 0.2;
+                  material.depthWrite = false;
+                  material.roughness = Math.min(material.roughness, 0.16);
+                  material.needsUpdate = true;
+                }
               }
             }
           }
@@ -1139,7 +1148,7 @@ export class MiasmaGameEngine {
         this.playerCar.group.visible = false;
         this.r35Loaded = true;
         // Keep the uploaded R35 visible in both chase and driver views.
-        this.cockpit.group.visible = false;
+        this.cockpit.group.visible = this.cameraMode === 'cockpit';
         this.r35Model.visible = true;
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
@@ -1202,8 +1211,9 @@ export class MiasmaGameEngine {
     // One R35 player rig drives both cameras. The supplied GLB has no cabin
     // meshes, so use its original exterior in chase view and the live cockpit
     // assembly for the interior camera instead of placing the camera inside opaque body panels.
-    // One vehicle asset across both camera modes: the uploaded R35 GLB.
-    this.cockpit.group.visible = false;
+    // Same uploaded R35 exterior in both modes; live controls only fill the
+    // driver-facing interior because the supplied GLB has no cabin geometry.
+    this.cockpit.group.visible = !isChase;
     this.playerCar.group.visible = false;
     this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
