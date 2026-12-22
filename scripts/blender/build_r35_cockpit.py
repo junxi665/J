@@ -150,9 +150,14 @@ for side in [-1,1]:
     cube("R35_Door_Armrest",(side*0.80,0.62,-0.02),(0.10,0.07,0.62),soft,0.035)
     bar_between("R35_Door_Handle",(side*0.70,0.87,-0.44),(side*0.70,0.87,-0.18),0.018,alloy)
     # Side mirror stalks and mirror housings, aligned to the driver view
-    bar_between("R35_Side_Mirror_Stalk",(side*0.79,1.16,-0.95),(side*0.98,1.20,-1.18),0.025,black)
-    cube("R35_Side_Mirror_Housing",(side*1.00,1.22,-1.22),(0.24,0.13,0.34),black,0.055, (0,math.radians(-8*side),0))
-    cube("R35_Side_Mirror_Glass",(side*1.00,1.22,-1.045),(0.19,0.09,0.012),glass,0.018)
+    bar_between("R35_Side_Mirror_Stalk",(side*0.79,1.16,-0.95),(side*0.98,1.20,-1.18),0.014,black)
+    cube("R35_Side_Mirror_Housing",(side*1.00,1.22,-1.22),(0.15,0.08,0.19),black,0.035, (0,math.radians(-8*side),0))
+    cube("R35_Side_Mirror_Glass",(side*1.00,1.22,-1.12),(0.115,0.052,0.008),glass,0.012)
+
+# Slim windshield pillars and header, kept narrow to preserve the driver sightline.
+for side in [-1,1]:
+    bar_between("R35_A_Pillar_Inner",(side*0.90,0.98,-1.43),(side*0.84,1.40,0.10),0.014,leather)
+cube("R35_Windshield_Header",(0,1.405,-1.36),(1.38,0.045,0.09),leather,0.025)
 
 # Interior rear-view mirror at upper center; reflective surface faces rearward (+Z)
 bar_between("R35_Rearview_Mirror_Stem",(0,1.36,-0.68),(0,1.31,-0.48),0.018,alloy)
