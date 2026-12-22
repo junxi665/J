@@ -244,35 +244,6 @@ export function GameHud({
         </div>
       </div>
 
-      {/* Top-Center: Compact Rearview Mirror (ONLY visible in cockpit mode!) */}
-      {cameraMode === 'cockpit' && (
-        <div className="fixed left-1/2 top-[48px] sm:top-2.5 -translate-x-1/2 flex flex-col items-center">
-          <div
-            ref={mirrorRef}
-            className={`mirror-frame relative h-[28px] w-[112px] sm:h-[42px] sm:w-[196px] rounded-b-lg sm:rounded-b-xl rounded-t-sm border transition-colors duration-150 ${
-              hud.mirrorHaunt
-                ? 'border-red-600 shadow-[0_0_16px_rgba(220,38,38,0.65)]'
-                : hud.mirrorDanger > 0.35
-                  ? 'border-red-500/70'
-                  : 'border-[#2b313a]'
-            }`}
-          >
-            <div
-              className="pointer-events-none absolute inset-0 rounded-b-[7px] sm:rounded-b-[10px]"
-              style={{
-                background:
-                  'linear-gradient(125deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 35%, rgba(255,255,255,0) 78%, rgba(255,255,255,0.04) 100%)',
-              }}
-            />
-            {hud.mirrorHaunt && (
-              <div className="absolute inset-x-0 bottom-0 rounded-b-[6px] sm:rounded-b-[9px] bg-red-950/90 py-0.5 text-center font-mono-num text-[8px] sm:text-[9px] font-bold tracking-[0.16em] text-red-100">
-                後座有人
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Top-Right: Utility Controls + Hull Integrity + Live Minimap */}
       <div className="fixed right-3 top-2.5 sm:right-6 sm:top-4 flex flex-col items-end gap-2">
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
