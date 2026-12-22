@@ -1078,12 +1078,16 @@ export class MiasmaGameEngine {
       this.mainCamera.rotation.set(pitchDown, yawTurn, roll);
     } else {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
-      this.mainCamera.position.set(sx, 0.02 + sy, 0.08);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.045, -this.smoothedSteer * 0.025, latRoll + sz);
+      // Driver eye point: slightly higher and farther back than the original near-origin
+      // camera, with a controlled downward pitch so the steering wheel, dashboard and
+      // sculpted hood all remain visible instead of looking like a bare road camera.
+      this.mainCamera.position.set(sx, 0.075 + sy, 0.18);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.115, -this.smoothedSteer * 0.025, latRoll + sz);
     }
 
-    // Speed FOV kick during nitro boost (wider on portrait mobile so curved walls & GT car breathe!)
-    const baseFov = isPortrait ? 72 : 62;
+    // Keep the chase camera's cinematic framing while giving cockpit mode a little
+    // more horizontal context for the hood, mirrors and road edges.
+    const baseFov = isPortrait ? 72 : this.cameraMode === 'cockpit' ? 68 : 62;
     const targetFov = baseFov + (p.speed / 72) * 11 + (this.state.nitroActive ? 8 : 0);
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
