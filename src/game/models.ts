@@ -226,9 +226,46 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     group.add(led);
   });
 
+  // Driver-facing instrument cluster: deep binnacle, machined bezel, legible
+  // tick marks and a real animated needle rather than an empty hidden group.
+  const gaugeCenter = new THREE.Group();
+  gaugeCenter.position.set(0, -0.205, -0.855);
+  const gaugeFace = new THREE.Mesh(
+    new THREE.CircleGeometry(0.142, 40),
+    new THREE.MeshStandardMaterial({ color: 0x080d14, roughness: 0.42, metalness: 0.28 })
+  );
+  gaugeFace.position.z = -0.004;
+  const gaugeBezel = new THREE.Mesh(
+    new THREE.TorusGeometry(0.145, 0.009, 10, 48),
+    brushedAlumMat
+  );
+  gaugeCenter.add(gaugeFace, gaugeBezel);
+  for (let i = 0; i <= 10; i++) {
+    const angle = -Math.PI * 0.82 + (i / 10) * Math.PI * 1.64;
+    const tick = new THREE.Mesh(
+      new THREE.BoxGeometry(i % 2 === 0 ? 0.006 : 0.004, i % 2 === 0 ? 0.022 : 0.014, 0.004),
+      new THREE.MeshBasicMaterial({ color: i >= 8 ? 0xef4444 : 0xcbd5e1 })
+    );
+    tick.position.set(Math.sin(angle) * 0.112, Math.cos(angle) * 0.112, 0.006);
+    tick.rotation.z = -angle;
+    gaugeCenter.add(tick);
+  }
   const speedNeedle = new THREE.Group();
-  speedNeedle.visible = false;
-  group.add(speedNeedle);
+  const needle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.006, 0.092, 0.006),
+    new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+  );
+  needle.position.y = 0.046;
+  needle.position.z = 0.012;
+  const needleHub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.012, 16),
+    brushedAlumMat
+  );
+  needleHub.rotation.x = Math.PI / 2;
+  needleHub.position.z = 0.016;
+  speedNeedle.add(needle, needleHub);
+  gaugeCenter.add(speedNeedle);
+  group.add(gaugeCenter);
 
   // 3. Sleek dark A-pillars & tight roof brow + faint grab handle framing windshield cleanly
   const pillarGeo = new THREE.BoxGeometry(0.095, 1.56, 0.13);
