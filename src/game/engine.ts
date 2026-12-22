@@ -1362,7 +1362,7 @@ export class MiasmaGameEngine {
       this.input.throttle &&
       p.speed > 24 &&
       Math.sin(this.state.elapsedTime * 54) > 0.965;
-    const showFlames = this.state.nitroActive || gearShiftPop;
+    const showFlames = this.state.nitroActive || (this.input.throttle && p.speed > 18) || gearShiftPop;
     for (const fl of this.r35ExhaustFlames) {
       fl.visible = showFlames;
       if (!showFlames) continue;
@@ -1375,7 +1375,7 @@ export class MiasmaGameEngine {
       outerMat.color.setHex(this.state.nitroActive ? 0x49dfff : 0xff4b0b);
       innerMat.color.setHex(this.state.nitroActive ? 0xc8faff : 0xffdf8a);
       const pulse = 0.86 + Math.random() * 0.34;
-      fl.scale.set(0.9 * pulse, 0.9 * pulse, 0.9 + Math.random() * 0.35);
+      fl.scale.set(1.2 * pulse, 1.2 * pulse, 1.15 + Math.random() * 0.45);
     }
     const sprayAmt = Math.min(0.42, (p.speed / 58) * 0.36);
     for (let i = 0; i < this.playerCar.sprayPlumes.length; i++) {
