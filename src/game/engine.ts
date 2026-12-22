@@ -163,7 +163,6 @@ export class MiasmaGameEngine {
   private input: InputState = createEmptyInput();
   private frameId = 0;
   private lastTime = 0;
-  private frameIntervalMs = 1000 / 60;
   private hudEmitAcc = 0;
   private disposed = false;
   private wheelSpin = 0;
@@ -1212,9 +1211,9 @@ export class MiasmaGameEngine {
         // Twin exhaust outlets sit low on the rear valance. Keep each flame
         // just outside the bumper so the camera sees two distinct jets.
         const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.48;
-        const coneGeo = new THREE.ConeGeometry(0.085, 0.40, 16);
+        const coneGeo = new THREE.ConeGeometry(0.052, 0.15, 16);
         coneGeo.rotateX(Math.PI / 2);
-        const coreGeo = new THREE.ConeGeometry(0.045, 0.30, 14);
+        const coreGeo = new THREE.ConeGeometry(0.028, 0.11, 14);
         coreGeo.rotateX(Math.PI / 2);
         for (const x of [-exhaustX, exhaustX]) {
           const flame = new THREE.Group();
@@ -1229,21 +1228,21 @@ export class MiasmaGameEngine {
             color: 0xffdf8a, transparent: true, opacity: 1,
             blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
           }));
-          outer.position.z = 0.16;
-          inner.position.z = 0.13;
+          outer.position.z = 0.055;
+          inner.position.z = 0.045;
           // Camera-facing flame silhouettes guarantee a clearly readable jet
           // from the rear chase view even when the low-poly exhaust tubes occlude.
           const outerShape = new THREE.Shape();
           outerShape.moveTo(-0.085, 0.0);
-          outerShape.quadraticCurveTo(-0.11, 0.13, -0.045, 0.24);
-          outerShape.lineTo(0, 0.44);
-          outerShape.lineTo(0.045, 0.24);
-          outerShape.quadraticCurveTo(0.11, 0.13, 0.085, 0.0);
+          outerShape.quadraticCurveTo(-0.065, 0.045, -0.028, 0.085);
+          outerShape.lineTo(0, 0.15);
+          outerShape.lineTo(0.028, 0.085);
+          outerShape.quadraticCurveTo(0.065, 0.045, 0.052, 0.0);
           outerShape.closePath();
           const innerShape = new THREE.Shape();
           innerShape.moveTo(-0.04, 0.0);
-          innerShape.quadraticCurveTo(-0.05, 0.10, 0, 0.31);
-          innerShape.quadraticCurveTo(0.05, 0.10, 0.04, 0.0);
+          innerShape.quadraticCurveTo(-0.03, 0.045, 0, 0.11);
+          innerShape.quadraticCurveTo(0.03, 0.045, 0.025, 0.0);
           innerShape.closePath();
           const outerSilhouette = new THREE.Mesh(
             new THREE.ShapeGeometry(outerShape),
@@ -1927,11 +1926,6 @@ export class MiasmaGameEngine {
   private tick = (): void => {
     if (this.disposed) return;
     const now = performance.now();
-    // User-selectable frame cap; lower values reduce sustained CPU/GPU load and heat.
-    if (now - this.lastTime < this.frameIntervalMs) {
-      this.frameId = requestAnimationFrame(this.tick);
-      return;
-    }
     // Keep real elapsed wall time for the race clock; simulation physics applies its own fixed-step cap.
     const rawDt = Math.min(0.25, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
