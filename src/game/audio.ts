@@ -50,22 +50,22 @@ export class HorrorAudioEngine {
         data[i] = Math.random() * 2 - 1;
       }
 
-      // Continuous low rumbling V8 muscle-car engine
+      // R35-inspired VR38DETT V6 engine bed: tighter six-cylinder pulse with twin-turbo upper harmonics.
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 185;
-      filter.Q.value = 3.2;
+      filter.frequency.value = 310;
+      filter.Q.value = 2.1;
 
       this.engineGain = this.ctx.createGain();
       this.engineGain.gain.value = 0.0;
 
       this.engineOsc = this.ctx.createOscillator();
       this.engineOsc.type = 'sawtooth';
-      this.engineOsc.frequency.value = 46;
+      this.engineOsc.frequency.value = 45; // 900 rpm x 3 firing events per second (four-stroke V6)
 
       this.engineSubOsc = this.ctx.createOscillator();
       this.engineSubOsc.type = 'triangle';
-      this.engineSubOsc.frequency.value = 23;
+      this.engineSubOsc.frequency.value = 22.5;
 
       this.engineOsc.connect(filter);
       this.engineSubOsc.connect(filter);
@@ -83,9 +83,10 @@ export class HorrorAudioEngine {
   updateContinuous(dt: number, active: boolean, speedRatio: number, nitro: boolean, heartbeat: number): void {
     if (!this.ctx || !this.engineGain || !this.engineOsc || !this.engineSubOsc) return;
     const now = this.ctx.currentTime;
-    const targetGain = active ? 0.14 + speedRatio * 0.12 + (nitro ? 0.05 : 0) : 0.0;
+    const targetGain = active ? 0.12 + speedRatio * 0.15 + (nitro ? 0.045 : 0) : 0.0;
     this.engineGain.gain.setTargetAtTime(targetGain, now, 0.08);
-    const freq = 42 + speedRatio * 74 + (nitro ? 24 : 0);
+    // V6 firing cadence rises with RPM; the sub layer adds the deep VR38 exhaust body.
+    const freq = 45 + speedRatio * 112 + (nitro ? 18 : 0);
     this.engineOsc.frequency.setTargetAtTime(freq, now, 0.06);
     this.engineSubOsc.frequency.setTargetAtTime(freq * 0.5, now, 0.06);
 
