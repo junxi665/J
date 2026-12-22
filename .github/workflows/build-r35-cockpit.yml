@@ -10,10 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download Blender build script
+        run: curl -fL https://raw.githubusercontent.com/junxi665/J/main/scripts/blender/build_r35_cockpit.py -o /tmp/build_r35_cockpit.py
       - name: Install Blender
         run: |
           sudo apt-get update
@@ -22,7 +20,7 @@ jobs:
         env:
           COCKPIT_OUT: /tmp/R35_Cockpit.glb
         run: |
-          blender --background --factory-startup --python scripts/blender/build_r35_cockpit.py
+          blender --background --factory-startup --python /tmp/build_r35_cockpit.py
           test -s /tmp/R35_Cockpit.glb
           ls -lh /tmp/R35_Cockpit.glb
       - name: Upload generated GLB to game repository
