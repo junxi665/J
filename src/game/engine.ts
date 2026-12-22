@@ -407,7 +407,7 @@ export class MiasmaGameEngine {
     this.playerCar.group.visible = false;
     this.r35Model.position.set(0, -1.27, 0);
     this.r35Model.visible = false;
-    this.r35CockpitInterior.position.set(0, -1.27, 0);
+    this.r35CockpitInterior.position.set(0, -1.05, 0);
     this.r35CockpitInterior.visible = false;
     this.playerRig.add(this.cockpit.group);
     this.playerRig.add(this.playerCar.group);
@@ -1211,9 +1211,9 @@ export class MiasmaGameEngine {
         // Twin exhaust outlets sit low on the rear valance. Keep each flame
         // just outside the bumper so the camera sees two distinct jets.
         const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.48;
-        const coneGeo = new THREE.ConeGeometry(0.105, 0.58, 16);
+        const coneGeo = new THREE.ConeGeometry(0.085, 0.40, 16);
         coneGeo.rotateX(Math.PI / 2);
-        const coreGeo = new THREE.ConeGeometry(0.055, 0.42, 14);
+        const coreGeo = new THREE.ConeGeometry(0.045, 0.30, 14);
         coreGeo.rotateX(Math.PI / 2);
         for (const x of [-exhaustX, exhaustX]) {
           const flame = new THREE.Group();
@@ -1234,15 +1234,15 @@ export class MiasmaGameEngine {
           // from the rear chase view even when the low-poly exhaust tubes occlude.
           const outerShape = new THREE.Shape();
           outerShape.moveTo(-0.085, 0.0);
-          outerShape.quadraticCurveTo(-0.13, 0.18, -0.055, 0.34);
-          outerShape.lineTo(0, 0.62);
-          outerShape.lineTo(0.055, 0.34);
-          outerShape.quadraticCurveTo(0.13, 0.18, 0.085, 0.0);
+          outerShape.quadraticCurveTo(-0.11, 0.13, -0.045, 0.24);
+          outerShape.lineTo(0, 0.44);
+          outerShape.lineTo(0.045, 0.24);
+          outerShape.quadraticCurveTo(0.11, 0.13, 0.085, 0.0);
           outerShape.closePath();
           const innerShape = new THREE.Shape();
           innerShape.moveTo(-0.04, 0.0);
-          innerShape.quadraticCurveTo(-0.065, 0.15, 0, 0.44);
-          innerShape.quadraticCurveTo(0.065, 0.15, 0.04, 0.0);
+          innerShape.quadraticCurveTo(-0.05, 0.10, 0, 0.31);
+          innerShape.quadraticCurveTo(0.05, 0.10, 0.04, 0.0);
           innerShape.closePath();
           const outerSilhouette = new THREE.Mesh(
             new THREE.ShapeGeometry(outerShape),
@@ -1379,7 +1379,7 @@ export class MiasmaGameEngine {
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
       this.mainCamera.position.set(-0.24 + sx * 0.12, 0.30 + sy * 0.1, 0.10);
-      this.mainCamera.rotation.set(this.smoothedPitch + 0.02, -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.rotation.set(this.smoothedPitch + (isPortrait ? -0.035 : 0.015), -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
