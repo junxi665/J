@@ -28,6 +28,7 @@ export default function App() {
   const [controlLayout, setControlLayout] = useState<ControlLayoutMap>(() => loadControlLayout());
   const [editingControls, setEditingControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [frameRate, setFrameRate] = useState(60);
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -63,6 +64,7 @@ export default function App() {
       (mode) => setCameraMode(mode)
     );
     engineRef.current = engine;
+    engine.setFrameRate(frameRate);
 
     // Deterministic camera selection for the live screenshot workflow.
     // Normal visits remain in the default chase camera.
@@ -76,6 +78,15 @@ export default function App() {
       engineRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    engineRef.current?.setFrameRate(frameRate);
+  }, [frameRate]);
+
+  const handleFrameRateChange = (fps: number) => {
+    setFrameRate(fps);
+    engineRef.current?.setFrameRate(fps);
+  };
 
   const openControlEditor = () => {
     if (hud.phase === 'playing') {
@@ -131,6 +142,8 @@ export default function App() {
       {editingControls && (
         <ControlSettingsModal
           initialLayout={controlLayout}
+          frameRate={frameRate}
+          onFrameRateChange={handleFrameRateChange}
           onSave={handleSaveLayout}
           onClose={() => setEditingControls(false)}
         />
