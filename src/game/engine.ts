@@ -1100,25 +1100,19 @@ export class MiasmaGameEngine {
         // Resolve wheel pivots from the complete imported scene hierarchy.
         // Traverse explicitly because some GLTFLoader builds do not return the
         // named, non-mesh pivot nodes through getObjectByName().
-        const wheelNames = ['Wheel.Ft.L', 'Wheel.Ft.R', 'Wheel.Bk.L', 'Wheel.Bk.R'];
-        const namedNodes = new Map<string, THREE.Object3D>();
-        const hierarchyNames: string[] = [];
-        model.traverse((node) => {
-          if (node.name) {
-            namedNodes.set(node.name, node);
-            hierarchyNames.push(node.name);
-          }
-        });
-        console.info('[R35] Imported scene nodes', hierarchyNames);
-        const fallbackWheelMeshes = [
-          'Nissan GTR R35 Nismo-012.001',
-          'Nissan GTR R35 Nismo-012',
-          'Nissan GTR R35 Nismo-007.001',
-          'Nissan GTR R35 Nismo-007',
+        const wheelNodes = [
+          { name: 'WheelFtL', label: 'Wheel.Ft.L', front: true, fallback: 'Nissan_GTR_R35_Nismo-012001' },
+          { name: 'WheelFtR', label: 'Wheel.Ft.R', front: true, fallback: 'Nissan_GTR_R35_Nismo-012' },
+          { name: 'WheelBkL', label: 'Wheel.Bk.L', front: false, fallback: 'Nissan_GTR_R35_Nismo-007001' },
+          { name: 'WheelBkR', label: 'Wheel.Bk.R', front: false, fallback: 'Nissan_GTR_R35_Nismo-007' },
         ];
-        for (let wheelIndex = 0; wheelIndex < wheelNames.length; wheelIndex++) {
-          const wheelName = wheelNames[wheelIndex];
-          const wheelPivot = namedNodes.get(wheelName) ?? namedNodes.get(fallbackWheelMeshes[wheelIndex])?.parent;
+        const namedNodes = new Map<string, THREE.Object3D>();
+        model.traverse((node) => {
+          if (node.name) namedNodes.set(node.name, node);
+        });
+        for (const wheel of wheelNodes) {
+          const wheelName = wheel.label;
+          const wheelPivot = namedNodes.get(wheel.name) ?? namedNodes.get(wheel.fallback)?.parent;
           if (!wheelPivot || !wheelPivot.parent) {
             console.warn('[R35] Missing wheel assembly:', wheelName);
             continue;
@@ -1145,7 +1139,7 @@ export class MiasmaGameEngine {
           }
           wheelPivot.add(spinGroup);
           this.r35Wheels.push(spinGroup);
-          if (wheelName.startsWith('Wheel.Ft')) this.r35FrontWheelPivots.push(steerPivot);
+          if (wheel.front) this.r35FrontWheelPivots.push(steerPivot);
         }
 
         const bounds = new THREE.Box3().setFromObject(model);
