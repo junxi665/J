@@ -140,30 +140,15 @@ export function GameHud({
     },
   });
 
-  const landscapeAnchors: Record<ControlId, { x: number; y: number }> = {
-    sideswipeL: { x: 8.5, y: 57 },
-    sideswipeR: { x: 20.5, y: 57 },
-    left: { x: 8.5, y: 80 },
-    right: { x: 20.5, y: 80 },
-    pulse: { x: 31.5, y: 83 },
-    weapon: { x: 68.5, y: 61 },
-    nitro: { x: 79, y: 55 },
-    fire: { x: 91.5, y: 53 },
-    brake: { x: 78.5, y: 82 },
-    gas: { x: 91.5, y: 80 },
-  };
-
+  // The editor and live HUD share one viewport coordinate system.
+  // Do not remap landscape anchors or apply a second scale here: either changes
+  // the saved position/size after the user closes the editor.
   const ctrlStyle = (id: ControlId): React.CSSProperties => {
     const cfg = controlLayout[id];
-    const def = DEFAULT_CONTROL_LAYOUT[id];
-    const anchor = landscapeAnchors[id];
-    const adjX = isLandscape ? Math.max(5, Math.min(95, anchor.x + (cfg.xPct - def.xPct))) : cfg.xPct;
-    const adjY = isLandscape ? Math.max(18, Math.min(92, anchor.y + (cfg.yPct - def.yPct))) : cfg.yPct;
-    const adjScale = isLandscape ? cfg.scale * 0.84 : cfg.scale;
     return {
-      left: `${adjX}%`,
-      top: `${adjY}%`,
-      transform: `translate(-50%, -50%) scale(${adjScale})`,
+      left: `${cfg.xPct}%`,
+      top: `${cfg.yPct}%`,
+      transform: `translate(-50%, -50%) scale(${cfg.scale})`,
       opacity: cfg.opacity,
     };
   };
