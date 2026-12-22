@@ -1232,16 +1232,16 @@ export class MiasmaGameEngine {
           // Camera-facing flame silhouettes guarantee a clearly readable jet
           // from the rear chase view even when the low-poly exhaust tubes occlude.
           const outerShape = new THREE.Shape();
-          outerShape.moveTo(-0.16, -0.02);
-          outerShape.quadraticCurveTo(-0.19, 0.26, -0.08, 0.48);
-          outerShape.lineTo(0, 0.88);
-          outerShape.lineTo(0.08, 0.48);
-          outerShape.quadraticCurveTo(0.19, 0.26, 0.16, -0.02);
+          outerShape.moveTo(-0.085, 0.0);
+          outerShape.quadraticCurveTo(-0.10, 0.15, -0.045, 0.27);
+          outerShape.lineTo(0, 0.48);
+          outerShape.lineTo(0.045, 0.27);
+          outerShape.quadraticCurveTo(0.10, 0.15, 0.085, 0.0);
           outerShape.closePath();
           const innerShape = new THREE.Shape();
-          innerShape.moveTo(-0.075, -0.01);
-          innerShape.quadraticCurveTo(-0.09, 0.2, 0, 0.58);
-          innerShape.quadraticCurveTo(0.09, 0.2, 0.075, -0.01);
+          innerShape.moveTo(-0.04, 0.0);
+          innerShape.quadraticCurveTo(-0.05, 0.12, 0, 0.34);
+          innerShape.quadraticCurveTo(0.05, 0.12, 0.04, 0.0);
           innerShape.closePath();
           const outerSilhouette = new THREE.Mesh(
             new THREE.ShapeGeometry(outerShape),
@@ -1260,7 +1260,9 @@ export class MiasmaGameEngine {
             })
           );
           outerSilhouette.position.z = 0.06;
+          outerSilhouette.rotation.z = Math.PI;
           innerSilhouette.position.z = 0.075;
+          innerSilhouette.rotation.z = Math.PI;
           outerSilhouette.renderOrder = 999;
           innerSilhouette.renderOrder = 1000;
           flame.add(outer, inner, outerSilhouette, innerSilhouette);
