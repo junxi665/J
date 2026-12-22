@@ -2645,7 +2645,7 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
 
   // Tall rusted steel start gantry truss arch with solid-backed 国道 666 sign facing -Z!
   const startArch = new THREE.Group();
-  const s0 = sampleTrack(24);
+  const s0 = sampleTrack(112);
   startArch.position.set(s0.x, s0.y, s0.z);
   startArch.rotation.y = Math.atan2(s0.tx, s0.tz);
   const gMat = new THREE.MeshStandardMaterial({
