@@ -1375,10 +1375,13 @@ export function buildRivalCar(
   textures: ProceduralTexturePack
 ): RivalRig {
   const group = new THREE.Group();
+  group.scale.setScalar(1.32);
   // Keep each rival's paint readable at phone scale: a dark carbon overlay was
   // crushing the distinct roster colors into nearly identical black silhouettes.
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color,
+    emissive: new THREE.Color(accentColor),
+    emissiveIntensity: 0.22,
     roughness: 0.27,
     metalness: 0.58,
     clearcoat: 1.0,
