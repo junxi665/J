@@ -1697,17 +1697,6 @@ export class MiasmaGameEngine {
       rig.group.visible = r.alive;
       if (!r.alive) continue;
       const rw = trackToWorld(r.s, r.d, 0.02);
-      let diagnosticMarker = this.scene.getObjectByName('RIVAL_VISIBILITY_DIAGNOSTIC') as THREE.Mesh | undefined;
-      if (!diagnosticMarker) {
-        diagnosticMarker = new THREE.Mesh(
-          new THREE.BoxGeometry(2.2, 2.2, 2.2),
-          new THREE.MeshBasicMaterial({ color: 0x00ffcc, fog: false, toneMapped: false, depthTest: false })
-        );
-        diagnosticMarker.name = 'RIVAL_VISIBILITY_DIAGNOSTIC';
-        diagnosticMarker.renderOrder = 1000;
-        this.scene.add(diagnosticMarker);
-      }
-      diagnosticMarker.position.set(rw.x, rw.y + 3.0, rw.z);
       rig.group.position.set(rw.x, rw.y, rw.z);
       _tmpVec.set(rw.x + rw.sample.tx * 10, rw.y + rw.sample.ty * 10, rw.z + rw.sample.tz * 10);
       rig.group.lookAt(_tmpVec);
