@@ -1177,7 +1177,12 @@ export class MiasmaGameEngine {
 
         // Exhaust flames must be attached to the visible imported R35, not the
         // hidden placeholder car rig. Use the measured rear bumper bounds.
-        const finalBounds = new THREE.Box3().setFromObject(model);
+        model.updateMatrixWorld(true);
+        this.r35Model.updateMatrixWorld(true);
+        // setFromObject returns world-space bounds; exhausts are children of
+        // r35Model, so convert the bounds back into that parent's local space.
+        const parentInverse = new THREE.Matrix4().copy(this.r35Model.matrixWorld).invert();
+        const finalBounds = new THREE.Box3().setFromObject(model).applyMatrix4(parentInverse);
         const rearZ = finalBounds.max.z + 0.035;
         const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.075;
         const rearWidth = finalBounds.max.x - finalBounds.min.x;
