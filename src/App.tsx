@@ -39,7 +39,7 @@ export default function App() {
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => document.removeEventListener('fullscreenchange', syncFullscreen);
-  }, [frameRate]);
+  }, []);
 
   const toggleFullscreen = async () => {
     try {
