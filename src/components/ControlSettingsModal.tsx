@@ -11,16 +11,12 @@ import {
 
 interface ControlSettingsModalProps {
   initialLayout: ControlLayoutMap;
-  frameRate: number;
-  onFrameRateChange: (fps: number) => void;
   onSave: (layout: ControlLayoutMap) => void;
   onClose: () => void;
 }
 
 export function ControlSettingsModal({
   initialLayout,
-  frameRate,
-  onFrameRateChange,
   onSave,
   onClose,
 }: ControlSettingsModalProps) {
@@ -221,24 +217,6 @@ export function ControlSettingsModal({
                 儲存
               </button>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
-            <span className="mr-1 text-xs font-semibold tracking-wide text-slate-400">FPS 上限</span>
-            {[30, 45, 60, 90, 120].map((fps) => (
-              <button
-                key={fps}
-                type="button"
-                onClick={() => onFrameRateChange(fps)}
-                aria-pressed={frameRate === fps}
-                className={`min-w-12 border px-3 py-1.5 text-xs font-mono-num transition-colors ${
-                  frameRate === fps
-                    ? 'border-amber-400 bg-amber-400 text-[#101318]'
-                    : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
-                }`}
-              >
-                {fps}
-              </button>
-            ))}
           </div>
           <div className="grid grid-cols-2 gap-4 pt-0.5">
             <label className="flex items-center gap-2.5 text-xs text-slate-300">
