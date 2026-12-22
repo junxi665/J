@@ -1081,13 +1081,14 @@ export class MiasmaGameEngine {
       // Driver eye point: slightly higher and farther back than the original near-origin
       // camera, with a controlled downward pitch so the steering wheel, dashboard and
       // sculpted hood all remain visible instead of looking like a bare road camera.
-      this.mainCamera.position.set(sx, 0.075 + sy, 0.18);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.115, -this.smoothedSteer * 0.025, latRoll + sz);
+      this.mainCamera.position.set(sx, 0.105 + sy, 0.12);
+      // Lower the horizon into the upper half of the windshield, like the reference driver's eye line.
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.19, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? 72 : this.cameraMode === 'cockpit' ? 68 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 66 : 72) : this.cameraMode === 'cockpit' ? 60 : 62;
     const targetFov = baseFov + (p.speed / 72) * 11 + (this.state.nitroActive ? 8 : 0);
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
