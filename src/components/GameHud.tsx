@@ -39,6 +39,7 @@ interface GameHudProps {
   onPulse: () => void;
   onSideswipe: (dir: -1 | 1) => void;
   onTouchControl: (key: TouchControlKey, active: boolean) => void;
+  pureView: boolean;
 }
 
 function formatTime(sec: number): string {
@@ -67,6 +68,7 @@ export function GameHud({
   onPulse,
   onSideswipe,
   onTouchControl,
+  pureView,
 }: GameHudProps) {
   const [pressed, setPressed] = useState<Partial<Record<TouchControlKey, boolean>>>({});
   const { isMobileTouch } = useIsTouchMobile();
@@ -101,7 +103,7 @@ export function GameHud({
     return { d, toSvg };
   }, []);
 
-  if (hud.phase !== 'playing' && hud.phase !== 'paused') {
+  if (pureView || (hud.phase !== 'playing' && hud.phase !== 'paused')) {
     return null;
   }
 
