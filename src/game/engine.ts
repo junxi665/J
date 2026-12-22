@@ -110,6 +110,7 @@ export class MiasmaGameEngine {
   private r35Wheels: THREE.Object3D[] = [];
   private r35FrontWheelPivots: THREE.Group[] = [];
   private r35ExhaustFlames: THREE.Group[] = [];
+  private r35FlameDebugLogged = false;
   private r35Loaded = false;
   private cameraMode: CameraViewMode = 'chase';
   private headlightLeft!: THREE.SpotLight;
@@ -1232,6 +1233,10 @@ export class MiasmaGameEngine {
           this.r35Model.add(flame);
           this.r35ExhaustFlames.push(flame);
         }
+        console.info('[R35] exhaust anchors', {
+          bounds: { min: finalBounds.min.toArray(), max: finalBounds.max.toArray() },
+          flamePositions: this.r35ExhaustFlames.map(flame => flame.position.toArray()),
+        });
 
         const attachedSystems = [
           this.playerCar.turretMount,
@@ -1369,6 +1374,14 @@ export class MiasmaGameEngine {
       p.speed > 24 &&
       Math.sin(this.state.elapsedTime * 54) > 0.965;
     const showFlames = this.state.nitroActive || (this.input.throttle && p.speed > 18) || gearShiftPop;
+    if (showFlames && !this.r35FlameDebugLogged) {
+      this.r35FlameDebugLogged = true;
+      console.info('[R35] exhaust activated', {
+        speed: p.speed, throttle: this.input.throttle,
+        modelVisible: this.r35Model.visible,
+        flamePositions: this.r35ExhaustFlames.map(flame => flame.position.toArray()),
+      });
+    }
     for (const fl of this.r35ExhaustFlames) {
       fl.visible = showFlames;
       if (!showFlames) continue;
