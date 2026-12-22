@@ -1697,7 +1697,7 @@ export class MiasmaGameEngine {
       rig.group.visible = r.alive;
       if (!r.alive) continue;
       const rw = trackToWorld(r.s, r.d, 0.02);
-      rig.group.position.set(rw.x, rw.y, rw.z);
+      rig.group.position.set(rw.x, rw.y + 0.22, rw.z);
       _tmpVec.set(rw.x + rw.sample.tx * 10, rw.y + rw.sample.ty * 10, rw.z + rw.sample.tz * 10);
       rig.group.lookAt(_tmpVec);
       rig.group.rotateY(Math.PI - (r.yawOffset || 0));
