@@ -212,34 +212,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   drawLaneArrow(624, 256);
   drawLaneArrow(836, 256);
 
-  // Subtle asphalt patching seam rectangle
-  rctx.fillStyle = 'rgba(8, 10, 14, 0.34)';
-  rctx.fillRect(640, 80, 140, 110);
-  rctx.strokeStyle = 'rgba(3, 5, 8, 0.85)';
-  rctx.lineWidth = 3;
-  rctx.strokeRect(640, 80, 140, 110);
-
-  // Branching tar-sealed cracks (also etched into roadBump)
-  rctx.strokeStyle = 'rgba(3, 5, 8, 0.94)';
-  rctx.lineWidth = 3.0;
-  rbctx.strokeStyle = '#181818';
-  rbctx.lineWidth = 2.0;
-  for (let i = 0; i < 28; i++) {
-    let cx = rand() * 1024;
-    let cy = rand() * 512;
-    rctx.beginPath();
-    rbctx.beginPath();
-    rctx.moveTo(cx, cy);
-    rbctx.moveTo(cx / 2, cy / 2);
-    for (let j = 0; j < 8; j++) {
-      cx += (rand() - 0.5) * 44;
-      cy += rand() * 28;
-      rctx.lineTo(cx, cy);
-      rbctx.lineTo(cx / 2, cy / 2);
-    }
-    rctx.stroke();
-    rbctx.stroke();
-  }
+  // Keep the asphalt surface visually continuous: no rectangular patch seams or coarse crack marks.
 
   const roadMap = new THREE.CanvasTexture(rc);
   roadMap.wrapS = THREE.RepeatWrapping;
