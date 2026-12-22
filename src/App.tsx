@@ -78,6 +78,13 @@ export default function App() {
     );
     engineRef.current = engine;
 
+    // Deterministic camera selection for the live screenshot workflow.
+    // Normal visits remain in the default chase camera.
+    const captureView = new URLSearchParams(window.location.search).get('captureView');
+    if (captureView === 'cockpit') {
+      engine.toggleCameraView();
+    }
+
     return () => {
       engine.dispose();
       engineRef.current = null;
