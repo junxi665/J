@@ -104,6 +104,9 @@ export class MiasmaGameEngine {
   private cockpit!: CockpitRig;
   private playerCar!: PlayerCarRig;
   private r35Model = new THREE.Group();
+  private r35CockpitInterior = new THREE.Group();
+  private r35CockpitLoaded = false;
+  private r35CockpitSteeringWheel?: THREE.Object3D;
   private r35Wheels: THREE.Object3D[] = [];
   private r35FrontWheelPivots: THREE.Group[] = [];
   private r35Loaded = false;
@@ -402,10 +405,14 @@ export class MiasmaGameEngine {
     this.playerCar.group.visible = false;
     this.r35Model.position.set(0, -1.27, 0);
     this.r35Model.visible = false;
+    this.r35CockpitInterior.position.set(0, -1.27, 0);
+    this.r35CockpitInterior.visible = false;
     this.playerRig.add(this.cockpit.group);
     this.playerRig.add(this.playerCar.group);
     this.playerRig.add(this.r35Model);
+    this.playerRig.add(this.r35CockpitInterior);
     this.loadR35Vehicle();
+    this.loadR35CockpitInterior();
     this.playerRig.add(this.mainCamera);
     this.mainCamera.position.set(0, 1.05, 6.2);
 
@@ -854,6 +861,7 @@ export class MiasmaGameEngine {
     // Both camera modes use the uploaded R35 GLB; first-person places the camera inside it.
     this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
+    this.r35CockpitInterior.visible = this.r35CockpitLoaded && !isChase;
     this.r35Model.visible = this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
@@ -1020,6 +1028,38 @@ export class MiasmaGameEngine {
     window.addEventListener('blur', this.handleBlur);
     document.addEventListener('visibilitychange', this.handleBlur);
     window.addEventListener('resize', this.handleResize);
+  }
+
+
+  private loadR35CockpitInterior(): void {
+    const loader = new GLTFLoader();
+    loader.load(
+      '/R35_Cockpit.glb?v=03e7d09665a5417baefc6c8740f32e0981eed3d66504a4c055fc3f45f7d4a454',
+      (gltf) => {
+        const model = gltf.scene;
+        model.name = 'R35_Cockpit_Interior';
+        model.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          node.castShadow = false;
+          node.receiveShadow = false;
+          node.frustumCulled = false;
+        });
+        this.r35CockpitInterior.add(model);
+        this.r35CockpitSteeringWheel = model.getObjectByName('R35_Steering_Wheel_Rim');
+        this.r35CockpitLoaded = true;
+        this.r35CockpitInterior.visible = this.cameraMode === 'cockpit';
+        console.info('[R35] cockpit interior loaded', {
+          steeringWheelFound: Boolean(this.r35CockpitSteeringWheel),
+          meshCount: (() => { let count = 0; model.traverse((node) => { if (node instanceof THREE.Mesh) count++; }); return count; })(),
+        });
+      },
+      undefined,
+      (error) => {
+        this.r35CockpitLoaded = false;
+        this.r35CockpitInterior.visible = false;
+        console.error('[R35] Failed to load cockpit interior GLB.', error);
+      },
+    );
   }
 
   private loadR35Vehicle(): void {
@@ -1286,6 +1326,9 @@ export class MiasmaGameEngine {
 
     // Live GT cockpit controls: wheel + attached gloves rotate together at a 55-degree lock.
     this.cockpit.steeringWheel.rotation.z = -this.smoothedSteer * THREE.MathUtils.degToRad(55);
+    if (this.r35CockpitSteeringWheel) {
+      this.r35CockpitSteeringWheel.rotation.z = -this.smoothedSteer * THREE.MathUtils.degToRad(55);
+    }
     const speedKmh = Math.max(0, p.speed * 3.6);
     const gear = THREE.MathUtils.clamp(Math.floor(speedKmh / 42) + 1, 1, 6);
     const gearProgress = THREE.MathUtils.clamp((speedKmh - (gear - 1) * 42) / 42, 0, 1);
