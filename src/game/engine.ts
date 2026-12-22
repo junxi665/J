@@ -164,6 +164,7 @@ export class MiasmaGameEngine {
   private frameId = 0;
   private lastTime = 0;
   private frameIntervalMs = 1000 / 60;
+  private simulationAccumulator = 0;
   private hudEmitAcc = 0;
   private disposed = false;
   private wheelSpin = 0;
@@ -1923,14 +1924,23 @@ export class MiasmaGameEngine {
       this.frameId = requestAnimationFrame(this.tick);
       return;
     }
-    // Keep real elapsed wall time for the race clock; simulation physics applies its own fixed-step cap.
-    const rawDt = Math.min(0.25, Math.max(0.001, (now - this.lastTime) / 1000));
+    // Fixed-step vehicle physics prevents steering/collision jitter when mobile
+    // browsers briefly miss a frame at high speed. Rendering remains refresh-rate driven.
+    const rawDt = Math.min(0.12, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
+    const fixedStep = 1 / 60;
+    this.simulationAccumulator = Math.min(this.simulationAccumulator + rawDt, fixedStep * 4);
 
     const prevPhase = this.state.phase;
-    const events = stepSimulation(this.state, this.input, rawDt);
-    clearOneShotInput(this.input);
-    this.handleEvents(events);
+    const events: GameEvent[] = [];
+    let simulationSteps = 0;
+    while (this.simulationAccumulator >= fixedStep && simulationSteps < 4) {
+      events.push(...stepSimulation(this.state, this.input, fixedStep));
+      clearOneShotInput(this.input);
+      this.simulationAccumulator -= fixedStep;
+      simulationSteps += 1;
+    }
+    if (events.length > 0) this.handleEvents(events);
 
     if (this.state.phase !== prevPhase) {
       this.syncBodyState(this.state.phase);
@@ -1945,7 +1955,7 @@ export class MiasmaGameEngine {
       this.state.terror.heartbeat
     );
 
-    this.updateVisuals(rawDt);
+    this.updateVisuals(Math.min(rawDt, 1 / 30));
     this.renderFrame();
 
     this.hudEmitAcc += rawDt;
