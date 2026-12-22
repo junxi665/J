@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { TRACK_LENGTH, sampleTrack } from '../game/track';
 import type { CameraViewMode, HudSnapshot, WeaponId } from '../game/types';
-import { DEFAULT_CONTROL_LAYOUT, type ControlId, type ControlLayoutMap } from './controlLayout';
+import { type ControlId, type ControlLayoutMap } from './controlLayout';
 import { useIsTouchMobile } from './useIsTouchMobile';
 
 export type TouchControlKey = 'throttle' | 'brake' | 'left' | 'right' | 'nitro' | 'fire';
@@ -67,7 +67,7 @@ export function GameHud({
   onTouchControl,
 }: GameHudProps) {
   const [pressed, setPressed] = useState<Partial<Record<TouchControlKey, boolean>>>({});
-  const { isMobileTouch, isLandscape } = useIsTouchMobile();
+  const { isMobileTouch } = useIsTouchMobile();
 
   const minimapPath = useMemo(() => {
     const pts: Array<{ x: number; z: number }> = [];
