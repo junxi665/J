@@ -82,9 +82,6 @@ for x,rad in [(-0.53,0.105),(-0.28,0.105)]:
     torus("R35_Analog_Gauge_Ring",(x,1.21,-0.638),rad,0.009,alloy)
     cyl("R35_Gauge_Face",(x,1.21,-0.64),rad*0.86,0.008,black)
     bar_between("R35_Gauge_Needle",(x,1.21,-0.628),(x+0.035,1.255,-0.628),0.004,red)
-# Center infotainment display angled slightly toward driver
-cube("R35_Infotainment_Bezel",(0.12,1.10,-0.82),(0.43,0.27,0.075),black,0.04, (math.radians(-10),0,0))
-cube("R35_Infotainment_Screen",(0.12,1.10,-0.778),(0.36,0.20,0.009),screen,0.014, (math.radians(-10),0,0))
 # Three center vents and climate controls
 for x in [-0.04,0.12,0.28]:
     cube("R35_Center_Vent",(x,0.91,-0.79),(0.12,0.045,0.035),black,0.012)
@@ -148,10 +145,6 @@ cube("R35_Rearview_Mirror_Glass",(0,1.32,-0.389),(0.29,0.061,0.008),glass,0.012)
 cube("R35_Footwell",( -0.35,0.45,-0.93),(0.55,0.10,0.62),black,0.04)
 for x,y in [(-0.53,0.64),(-0.35,0.62),(-0.17,0.64)]:
     cube("R35_Aluminum_Pedal",(x,y,-0.98),(0.10,0.16,0.035),alloy,0.015, (math.radians(-12),0,0))
-# A-pillar inner trim and roof header
-for side in [-1,1]:
-    bar_between("R35_A_Pillar_Inner",(side*0.91,0.98,-1.45),(side*0.88,1.42,0.15),0.022,leather)
-cube("R35_Roof_Header",(0,1.40,-1.30),(1.38,0.065,0.11),leather,0.035)
 
 
 # OEM-layout detail pass: R35 GT-R inspired production-cabin controls and trim.
