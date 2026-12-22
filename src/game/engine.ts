@@ -1207,10 +1207,10 @@ export class MiasmaGameEngine {
           rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
           this.r35Model.add(rearGlow);
         }
-        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.05;
+        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.18;
         // Twin exhaust outlets sit low on the rear valance. Keep each flame
         // just outside the bumper so the camera sees two distinct jets.
-        const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.48;
+        const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.22;
         const coneGeo = new THREE.ConeGeometry(0.052, 0.15, 16);
         coneGeo.rotateX(Math.PI / 2);
         const coreGeo = new THREE.ConeGeometry(0.028, 0.11, 14);
