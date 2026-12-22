@@ -451,9 +451,9 @@ export class MiasmaGameEngine {
     splashGeo.rotateX(-Math.PI / 2);
     const splashMat = new THREE.MeshBasicMaterial({
       map: this.textures.rainSplashMap,
-      color: 0xdbeafe,
+      color: 0x9bb6cc,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.34,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -1178,6 +1178,28 @@ export class MiasmaGameEngine {
         const finalBounds = new THREE.Box3().setFromObject(model);
         const rearZ = finalBounds.max.z + 0.035;
         const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.17;
+        const rearWidth = finalBounds.max.x - finalBounds.min.x;
+        const rearLampY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.34;
+        model.traverse((node) => {
+          if (!(node instanceof THREE.Mesh) || !node.material) return;
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          for (const material of materials) {
+            if (/tail|brake|rear.?light|lamp/i.test(material.name || '')) {
+              if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+                material.emissive = new THREE.Color(0x8f0710);
+                material.emissiveIntensity = 2.2;
+                material.needsUpdate = true;
+              } else if (material instanceof THREE.MeshBasicMaterial) {
+                material.color.setHex(0xff1826);
+              }
+            }
+          }
+        });
+        for (const side of [-1, 1]) {
+          const rearGlow = new THREE.PointLight(0xff1826, 2.6, 4.2, 2);
+          rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
+          this.r35Model.add(rearGlow);
+        }
         const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.28;
         const coneGeo = new THREE.ConeGeometry(0.115, 0.62, 12);
         coneGeo.rotateX(Math.PI / 2);
