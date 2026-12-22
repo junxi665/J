@@ -126,6 +126,7 @@ export class MiasmaGameEngine {
 
   private clinger!: ReturnType<typeof buildClingerMonster>;
   private rivalRigs = new Map<string, RivalRig>();
+  private hasLoggedRivalGrid = false;
   private stalkerMeshes: THREE.Group[] = [];
   private pickupMeshes: THREE.Group[] = [];
 
@@ -1574,7 +1575,8 @@ export class MiasmaGameEngine {
       }
     }
 
-    if (this.state.elapsedTime < 0.05) {
+    if (!this.hasLoggedRivalGrid) {
+      this.hasLoggedRivalGrid = true;
       console.info('[R35] rival grid debug', this.state.rivals.map((r) => {
         const rig = this.rivalRigs.get(r.id);
         return {
