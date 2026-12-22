@@ -73,6 +73,7 @@ export interface VehicleState {
   laneTimer: number;
   resetTimer: number; // >0 during automatic crash recovery back to road center
   respawnShieldTimer: number; // brief invulnerability blink after road reset
+  collisionCooldown: number; // prevents repeated damage while cars remain in contact
   stuckWallTimer: number; // triggers auto-reset if pinned slowly against a wall
 }
 
