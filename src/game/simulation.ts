@@ -42,11 +42,11 @@ const RIVAL_ROSTER: Array<{
   startD: number;
 }> = [
   // Close but staggered opening pack so every rival is identifiable from the mobile chase camera.
-  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0xc13b3b, accentColor: 0xff555b, startS: 8, startD: 0 },
-  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x287fc4, accentColor: 0x66d4ff, startS: 20, startD: 2.0 },
-  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x609d50, accentColor: 0xb0ff83, startS: 34, startD: -2.0 },
-  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0xc98235, accentColor: 0xffca69, startS: 50, startD: 3.0 },
-  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x855fba, accentColor: 0xd9b9ff, startS: 68, startD: -3.0 },
+  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0xc13b3b, accentColor: 0xff555b, startS: 8, startD: -3 },
+  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x287fc4, accentColor: 0x66d4ff, startS: 15, startD: -1.5 },
+  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x609d50, accentColor: 0xb0ff83, startS: 22, startD: 0 },
+  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0xc98235, accentColor: 0xffca69, startS: 29, startD: 1.5 },
+  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x855fba, accentColor: 0xd9b9ff, startS: 36, startD: 3 },
 ];
 
 export function createEmptyInput(): InputState {
