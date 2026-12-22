@@ -1,0 +1,41 @@
+name: Capture live game screenshots
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: |
+          npm_config_package_lock=false npm install --no-save --ignore-scripts playwright
+          npx playwright install --with-deps chromium
+
+      - name: Capture live game
+        env:
+          GAME_URL: https://miasma-mile.onrender.com
+        run: node scripts/capture-game.mjs
+
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: miasma-mile-live-screenshots
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
