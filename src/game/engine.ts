@@ -202,6 +202,12 @@ export class MiasmaGameEngine {
     this.tick();
   }
 
+  setFrameRate(fps: number): void {
+    const allowed = [30, 45, 60, 90, 120];
+    const next = allowed.includes(fps) ? fps : 60;
+    this.frameIntervalMs = 1000 / next;
+  }
+
   private detectSoftwareWebGL(): boolean {
     try {
       const probe = document.createElement('canvas');
