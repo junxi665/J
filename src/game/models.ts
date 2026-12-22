@@ -2225,9 +2225,9 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   roadMesh.receiveShadow = true;
 
   const concreteMat = new THREE.MeshStandardMaterial({
-    color: 0x56616d,
-    roughness: 0.58,
-    metalness: 0.72,
+    color: 0x555b61,
+    roughness: 0.92,
+    metalness: 0.035,
     side: THREE.DoubleSide,
   });
 
