@@ -489,24 +489,22 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   steeringWheel.position.set(0, -0.055, -0.22);
   steeringWheel.scale.setScalar(0.95);
   steeringWheel.rotation.x = -0.32;
-  const rimShape = new THREE.Shape();
-  rimShape.moveTo(-0.176, -0.095);
-  rimShape.lineTo(-0.176, 0.018);
-  rimShape.bezierCurveTo(-0.176, 0.135, -0.105, 0.19, 0, 0.19);
-  rimShape.bezierCurveTo(0.105, 0.19, 0.176, 0.135, 0.176, 0.018);
-  rimShape.lineTo(0.176, -0.095);
-  rimShape.lineTo(0.105, -0.095);
-  rimShape.lineTo(0.082, -0.145);
-  rimShape.lineTo(-0.082, -0.145);
-  rimShape.lineTo(-0.105, -0.095);
-  rimShape.closePath();
-  const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
-    depth: 0.045,
-    bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.01,
-    bevelSegments: 3,
-  });
+  // True hollow D-shaped suede rim. A tube path leaves the center open so
+  // the driver can see the live instrument cluster through the wheel.
+  const rimPath = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.17, -0.09, 0),
+    new THREE.Vector3(-0.17, 0.015, 0),
+    new THREE.Vector3(-0.145, 0.105, 0),
+    new THREE.Vector3(-0.08, 0.165, 0),
+    new THREE.Vector3(0, 0.18, 0),
+    new THREE.Vector3(0.08, 0.165, 0),
+    new THREE.Vector3(0.145, 0.105, 0),
+    new THREE.Vector3(0.17, 0.015, 0),
+    new THREE.Vector3(0.17, -0.09, 0),
+    new THREE.Vector3(0.12, -0.135, 0),
+    new THREE.Vector3(-0.12, -0.135, 0),
+  ], true, 'centripetal');
+  const rimGeo = new THREE.TubeGeometry(rimPath, 72, 0.022, 10, true);
   const rim = new THREE.Mesh(rimGeo, leatherMat);
   rim.position.z = -0.022;
   steeringWheel.add(rim);
