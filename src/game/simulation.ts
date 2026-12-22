@@ -612,14 +612,16 @@ export function stepSimulation(
     return events;
   }
 
-  // Hitstop freezes simulation physics while trauma/flash keep decaying
+  // Race time follows real elapsed time for every active race frame, including
+  // brief hitstop effects; only paused/title/game-over phases are excluded.
+  state.raceTime += wallDt;
+
+  // Hitstop freezes simulation physics while trauma/flash keep decaying.
   if (state.hitstopTimer > 0) {
     state.hitstopTimer = Math.max(0, state.hitstopTimer - dt);
     state.recentEvents = events;
     return events;
   }
-
-  state.raceTime += wallDt;
 
   // Process weapon switches & one-shot triggers
   if (input.weapon1Pressed) selectWeapon(state, 'shotgun');
