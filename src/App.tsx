@@ -96,9 +96,7 @@ export default function App() {
       <div
         ref={mountRef}
         data-testid="game-canvas-mount"
-        className={`fixed inset-0 h-full w-full ${
-          hud.phase === 'title' ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
+        className="fixed inset-0 h-full w-full"
       />
 
       <GameHud
