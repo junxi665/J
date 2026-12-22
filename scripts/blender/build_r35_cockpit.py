@@ -153,6 +153,85 @@ for side in [-1,1]:
     bar_between("R35_A_Pillar_Inner",(side*0.78,0.95,-1.45),(side*0.72,1.42,0.15),0.045,leather)
 cube("R35_Roof_Header",(0,1.42,-1.30),(1.52,0.12,0.16),leather,0.06)
 
+
+# OEM-layout detail pass: R35 GT-R inspired production-cabin controls and trim.
+# These additions refine the original blockout without claiming an OEM CAD source.
+# Instrument binnacle: large central tachometer with smaller speed/fuel gauges.
+for gx, gy, gr in [(-0.36,1.215,0.137),(-0.535,1.215,0.071),(-0.185,1.215,0.071)]:
+    torus("R35_Cluster_Precision_Bezel",(gx,gy,-0.625),gr,0.008,alloy)
+    cyl("R35_Cluster_Dial_Face",(gx,gy,-0.628),gr*0.91,0.006,black)
+    for tick in range(21):
+        a=math.radians(-132 + tick*12.6)
+        r0=gr*0.72; r1=gr*(0.83 if tick%5 else 0.91)
+        p0=(gx+math.sin(a)*r0,gy+math.cos(a)*r0,-0.618)
+        p1=(gx+math.sin(a)*r1,gy+math.cos(a)*r1,-0.618)
+        bar_between("R35_Gauge_Tick",p0,p1,0.0028,white if tick%5 else alloy)
+    bar_between("R35_Gauge_Pointer",(gx,gy,-0.612),(gx+gr*0.48,gy+gr*0.12,-0.612),0.004,red)
+    cyl("R35_Gauge_Hub",(gx,gy,-0.609),0.012,0.006,alloy)
+# OEM-style central display surround and tactile control keys.
+cube("R35_MFD_Surround",(0.12,1.115,-0.744),(0.535,0.37,0.035),alloy,0.035,(math.radians(-10),0,0))
+cube("R35_MFD_Glass",(0.12,1.115,-0.722),(0.465,0.285,0.012),screen,0.018,(math.radians(-10),0,0))
+for side in [-1,1]:
+    for idx in range(3):
+        cyl("R35_MFD_Hardkey",(0.12+side*0.285,1.19-idx*0.075,-0.735),0.018,0.018,black)
+# Three GT-R center stack rotary controls with knurled rings and inset faces.
+for idx,x in enumerate([-0.08,0.12,0.32]):
+    cyl("R35_Climate_Control_Bezel",(x,0.795,-0.775),0.061,0.028,alloy)
+    cyl("R35_Climate_Control_Knob",(x,0.795,-0.754),0.047,0.026,black)
+    cyl("R35_Climate_Control_Indicator",(x,0.795,-0.738),0.008,0.006,amber)
+    for k in range(12):
+        a=math.tau*k/12
+        uv("R35_Climate_Knurl",(x+math.cos(a)*0.053,0.795+math.sin(a)*0.053,-0.754),(0.004,0.004,0.004),white)
+# Steering wheel center medallion and tactile multifunction button clusters.
+cyl("R35_Steering_Hub_Badge_Base",(-0.36,1.045,-0.444),0.043,0.012,alloy)
+cyl("R35_Steering_Hub_Badge",(-0.36,1.045,-0.435),0.031,0.008,black)
+for side in [-1,1]:
+    for row in range(2):
+        for col in range(2):
+            cube("R35_Steering_Multifunction_Key",
+                 (-0.36+side*(0.12+col*0.025),1.045+0.018-row*0.027,-0.438),
+                 (0.018,0.014,0.008),alloy,0.004)
+# Aluminum paddle-shifter tips and dark mounting brackets.
+for side in [-1,1]:
+    cube("R35_Paddle_Shifter_Mount",(-0.36+side*0.235,1.085,-0.425),(0.018,0.075,0.018),black,0.006)
+    cube("R35_Paddle_Shifter_Grip",(-0.36+side*0.25,1.09,-0.405),(0.018,0.105,0.012),alloy,0.006)
+# GT-R selector surround, shift-position markings, and red engine start surround.
+cube("R35_Shifter_Carbon_Surround",(0.02,0.745,-0.12),(0.39,0.055,0.52),carbon,0.045,(math.radians(-8),0,0))
+for idx,txt in enumerate(["P","R","N","D"]):
+    bpy.ops.object.text_add(location=(0.18,0.79,-0.20+idx*0.105),rotation=(math.pi/2,0,0))
+    label=bpy.context.object; label.name="R35_Shift_Position_"+txt
+    label.data.body=txt; label.data.size=0.035; label.data.extrude=0.0008
+    label.data.materials.append(white)
+cyl("R35_Start_Button_Bezel",(0.47,0.91,-0.755),0.052,0.025,alloy)
+cyl("R35_Start_Button_Red_Lens",(0.47,0.91,-0.735),0.036,0.014,red)
+# Seat sculpting: shoulder wings, thigh bolsters, center perforation channels.
+for x,side in [(-0.40,"Driver"),(0.40,"Passenger")]:
+    for s in [-1,1]:
+        cube("R35_"+side+"_Shoulder_Wing",(x+s*0.255,0.92,0.68),(0.105,0.57,0.24),black,0.065,(math.radians(-10),0,0))
+        cube("R35_"+side+"_Thigh_Bolster",(x+s*0.22,0.49,0.02),(0.13,0.13,0.66),black,0.055,(math.radians(-5),0,0))
+    for row in range(5):
+        for col in range(3):
+            uv("R35_"+side+"_Seat_Perforation",
+               (x+(col-1)*0.075,0.91-row*0.095,0.306),
+               (0.006,0.006,0.003),alloy)
+    cube("R35_"+side+"_Seat_Belt_Buckle",(x+0.31,0.56,0.03),(0.045,0.09,0.055),red,0.012)
+# Door control clusters, recessed handles, window switches and speaker grilles.
+for side in [-1,1]:
+    cube("R35_Door_Window_Switch_Plate",(side*0.765,0.79,-0.12),(0.07,0.045,0.42),black,0.025)
+    for idx in range(4):
+        cube("R35_Door_Window_Switch",(side*0.725,0.82,-0.27+idx*0.09),(0.045,0.018,0.055),alloy,0.008)
+    torus("R35_Door_Speaker_Ring",(side*0.77,0.53,0.56),0.105,0.008,alloy,rot=(0,math.pi/2,0))
+    for idx in range(5):
+        cube("R35_Door_Speaker_Slat",(side*0.77,0.53,0.49+idx*0.035),(0.012,0.006,0.15),black,0.003)
+# Rear console trim and overhead map-light controls.
+cube("R35_Overhead_Console",(0,1.405,-0.82),(0.34,0.045,0.20),black,0.035)
+for x in [-0.095,0,0.095]:
+    cube("R35_Overhead_Button",(x,1.38,-0.82),(0.055,0.012,0.065),alloy,0.01)
+# Fine red stitch piping along dashboard leading edge.
+for x in range(17):
+    xx=-0.78+x*0.0975
+    uv("R35_Dashboard_Red_Stitch",(xx,1.205,-1.405),(0.006,0.004,0.004),red)
+
 # Remove lights/cameras; all geometry is optimized into one material-aware GLB.
 for obj in list(bpy.context.scene.objects):
     if obj.type in {'LIGHT','CAMERA'}: bpy.data.objects.remove(obj,do_unlink=True)
