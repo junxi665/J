@@ -179,6 +179,7 @@ export function createInitialState(phase: GameState['phase'] = 'title'): GameSta
     outcome: null,
     elapsedTime: 0,
     raceTime: 0,
+    raceStarted: false,
     hitstopTimer: 0,
     totalLaps: TOTAL_LAPS,
     lap: 1,
@@ -615,9 +616,12 @@ export function stepSimulation(
     return events;
   }
 
-  // Race time follows real elapsed time for every active race frame, including
-  // brief hitstop effects; only paused/title/game-over phases are excluded.
-  state.raceTime += wallDt;
+  // The race clock starts only when the player launches, not while waiting on the grid.
+  const raceLaunched = state.raceStarted || input.throttle || input.nitro || state.player.speed > 1.0;
+  if (raceLaunched) {
+    state.raceStarted = true;
+    state.raceTime += wallDt;
+  }
 
   // Hitstop freezes simulation physics while trauma/flash keep decaying.
   if (state.hitstopTimer > 0) {
@@ -793,8 +797,6 @@ export function stepSimulation(
 
   // Opponents remain staged on the grid until the player launches.
   // This keeps the full field visible during the pre-start countdown/ready period.
-  const raceLaunched = input.throttle || input.nitro || p.speed > 1.0;
-
   // Update rivals AI (3 distinct behaviors!)
   let closestBehind = Infinity;
   for (const r of state.rivals) {
@@ -818,7 +820,7 @@ export function stepSimulation(
       continue;
     }
 
-    if (!raceLaunched) {
+    if (!state.raceStarted) {
       r.speed = 0;
       r.lateralVel = 0;
       r.targetLane = r.d;
