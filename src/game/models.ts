@@ -2577,7 +2577,6 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
 
   // Real 360-degree Photorealistic Tokyo Night Panorama Ring (Tokyo Tower, Rainbow Bridge & Shinjuku Skyline)
   const cityRingGeo = new THREE.CylinderGeometry(840, 840, 240, 72, 1, true);
-  textures.tokyoSkylineMap.repeat.set(1.5, 1);
   const mountains = new THREE.Mesh(
     cityRingGeo,
     new THREE.MeshBasicMaterial({
