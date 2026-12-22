@@ -1280,7 +1280,7 @@ export class MiasmaGameEngine {
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 80 : 72) : this.cameraMode === 'cockpit' ? 85 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 72 : 72) : this.cameraMode === 'cockpit' ? 74 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
