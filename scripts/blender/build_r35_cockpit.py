@@ -83,8 +83,8 @@ for x,rad in [(-0.53,0.105),(-0.28,0.105)]:
     cyl("R35_Gauge_Face",(x,1.21,-0.64),rad*0.86,0.008,black)
     bar_between("R35_Gauge_Needle",(x,1.21,-0.628),(x+0.035,1.255,-0.628),0.004,red)
 # Center infotainment display angled slightly toward driver
-cube("R35_Infotainment_Bezel",(0.12,1.12,-0.82),(0.49,0.34,0.10),black,0.045, (math.radians(-10),0,0))
-cube("R35_Infotainment_Screen",(0.12,1.12,-0.765),(0.425,0.265,0.012),screen,0.018, (math.radians(-10),0,0))
+cube("R35_Infotainment_Bezel",(0.12,1.10,-0.82),(0.43,0.27,0.075),black,0.04, (math.radians(-10),0,0))
+cube("R35_Infotainment_Screen",(0.12,1.10,-0.778),(0.36,0.20,0.009),screen,0.014, (math.radians(-10),0,0))
 # Three center vents and climate controls
 for x in [-0.04,0.12,0.28]:
     cube("R35_Center_Vent",(x,0.91,-0.79),(0.12,0.045,0.035),black,0.012)
@@ -150,8 +150,8 @@ for x,y in [(-0.53,0.64),(-0.35,0.62),(-0.17,0.64)]:
     cube("R35_Aluminum_Pedal",(x,y,-0.98),(0.10,0.16,0.035),alloy,0.015, (math.radians(-12),0,0))
 # A-pillar inner trim and roof header
 for side in [-1,1]:
-    bar_between("R35_A_Pillar_Inner",(side*0.78,0.95,-1.45),(side*0.72,1.42,0.15),0.045,leather)
-cube("R35_Roof_Header",(0,1.42,-1.30),(1.52,0.12,0.16),leather,0.06)
+    bar_between("R35_A_Pillar_Inner",(side*0.91,0.98,-1.45),(side*0.88,1.42,0.15),0.022,leather)
+cube("R35_Roof_Header",(0,1.40,-1.30),(1.38,0.065,0.11),leather,0.035)
 
 
 # OEM-layout detail pass: R35 GT-R inspired production-cabin controls and trim.
@@ -169,8 +169,8 @@ for gx, gy, gr in [(-0.36,1.215,0.137),(-0.535,1.215,0.071),(-0.185,1.215,0.071)
     bar_between("R35_Gauge_Pointer",(gx,gy,-0.612),(gx+gr*0.48,gy+gr*0.12,-0.612),0.004,red)
     cyl("R35_Gauge_Hub",(gx,gy,-0.609),0.012,0.006,alloy)
 # OEM-style central display surround and tactile control keys.
-cube("R35_MFD_Surround",(0.12,1.115,-0.744),(0.535,0.37,0.035),alloy,0.035,(math.radians(-10),0,0))
-cube("R35_MFD_Glass",(0.12,1.115,-0.722),(0.465,0.285,0.012),screen,0.018,(math.radians(-10),0,0))
+cube("R35_MFD_Surround",(0.12,1.105,-0.744),(0.43,0.29,0.028),alloy,0.025,(math.radians(-10),0,0))
+cube("R35_MFD_Glass",(0.12,1.105,-0.722),(0.37,0.215,0.009),screen,0.014,(math.radians(-10),0,0))
 for side in [-1,1]:
     for idx in range(3):
         cyl("R35_MFD_Hardkey",(0.12+side*0.285,1.19-idx*0.075,-0.735),0.018,0.018,black)
