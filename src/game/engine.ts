@@ -109,6 +109,7 @@ export class MiasmaGameEngine {
   private r35CockpitSteeringWheel?: THREE.Object3D;
   private r35Wheels: THREE.Object3D[] = [];
   private r35FrontWheelPivots: THREE.Group[] = [];
+  private r35ExhaustFlames: THREE.Group[] = [];
   private r35Loaded = false;
   private cameraMode: CameraViewMode = 'chase';
   private headlightLeft!: THREE.SpotLight;
@@ -860,7 +861,7 @@ export class MiasmaGameEngine {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
     // Use the same complete 2013 R35 GLB in both views. In cockpit mode the
     // camera sits inside the imported cabin; no procedural cockpit is overlaid.
-    this.cockpit.group.visible = false;
+    this.cockpit.group.visible = this.cameraMode === 'cockpit';
     this.playerCar.group.visible = false;
     this.r35CockpitInterior.visible = false;
     this.r35Model.visible = this.r35Loaded;
@@ -1172,6 +1173,36 @@ export class MiasmaGameEngine {
         model.position.z -= center.z;
         this.r35Model.add(model);
 
+        // Exhaust flames must be attached to the visible imported R35, not the
+        // hidden placeholder car rig. Use the measured rear bumper bounds.
+        const finalBounds = new THREE.Box3().setFromObject(model);
+        const rearZ = finalBounds.max.z + 0.035;
+        const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.17;
+        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.28;
+        const coneGeo = new THREE.ConeGeometry(0.115, 0.62, 12);
+        coneGeo.rotateX(Math.PI / 2);
+        const coreGeo = new THREE.ConeGeometry(0.062, 0.44, 10);
+        coreGeo.rotateX(Math.PI / 2);
+        for (const x of [-exhaustX, -exhaustX * 0.72, exhaustX * 0.72, exhaustX]) {
+          const flame = new THREE.Group();
+          flame.name = 'R35_Exhaust_Flame';
+          flame.position.set(x, exhaustY, rearZ);
+          flame.visible = false;
+          const outer = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
+            color: 0xff4b0b, transparent: true, opacity: 0.9,
+            blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+          }));
+          const inner = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({
+            color: 0xffdf8a, transparent: true, opacity: 0.96,
+            blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+          }));
+          outer.position.z = 0.29;
+          inner.position.z = 0.23;
+          flame.add(outer, inner);
+          this.r35Model.add(flame);
+          this.r35ExhaustFlames.push(flame);
+        }
+
         const attachedSystems = [
           this.playerCar.turretMount,
           this.playerCar.shotgunBarrels,
@@ -1255,7 +1286,7 @@ export class MiasmaGameEngine {
     const isChase = this.cameraMode === 'chase';
     // The imported complete R35 model supplies both exterior and cabin geometry.
     // Keep it present in cockpit view so the real dashboard, seats and wheel surround the camera.
-    this.cockpit.group.visible = false;
+    this.cockpit.group.visible = !isChase;
     this.playerCar.group.visible = false;
     this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
@@ -1278,13 +1309,13 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.36 + sx * 0.18, 0.10 + sy * 0.12, -0.06);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.045, -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.position.set(-0.08 + sx * 0.12, 0.22 + sy * 0.1, -0.42);
+      this.mainCamera.rotation.set(this.smoothedPitch + 0.012, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 66 : 72) : this.cameraMode === 'cockpit' ? 74 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 58 : 72) : this.cameraMode === 'cockpit' ? 68 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
@@ -1307,19 +1338,19 @@ export class MiasmaGameEngine {
       p.speed > 24 &&
       Math.sin(this.state.elapsedTime * 54) > 0.965;
     const showFlames = this.state.nitroActive || gearShiftPop;
-    for (const fl of this.playerCar.exhaustFlames) {
+    for (const fl of this.r35ExhaustFlames) {
       fl.visible = showFlames;
       if (!showFlames) continue;
-      const mat = (fl.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
-      if (this.state.nitroActive) {
-        mat.opacity = 0.72 + Math.random() * 0.24;
-        mat.color.setHex(0x67e8f9);
-        fl.scale.set(0.95, 0.95, 0.85 + Math.random() * 0.45);
-      } else {
-        mat.opacity = 0.75;
-        mat.color.setHex(0xff9b33);
-        fl.scale.set(0.85, 0.85, 0.42 + Math.random() * 0.25);
-      }
+      const outer = fl.children[0] as THREE.Mesh;
+      const inner = fl.children[1] as THREE.Mesh;
+      const outerMat = outer.material as THREE.MeshBasicMaterial;
+      const innerMat = inner.material as THREE.MeshBasicMaterial;
+      outerMat.opacity = this.state.nitroActive ? 0.94 : 0.88;
+      innerMat.opacity = this.state.nitroActive ? 0.9 : 0.96;
+      outerMat.color.setHex(this.state.nitroActive ? 0x49dfff : 0xff4b0b);
+      innerMat.color.setHex(this.state.nitroActive ? 0xc8faff : 0xffdf8a);
+      const pulse = 0.86 + Math.random() * 0.34;
+      fl.scale.set(0.9 * pulse, 0.9 * pulse, 0.9 + Math.random() * 0.35);
     }
     const sprayAmt = Math.min(0.42, (p.speed / 58) * 0.36);
     for (let i = 0; i < this.playerCar.sprayPlumes.length; i++) {
@@ -1395,7 +1426,7 @@ export class MiasmaGameEngine {
           sp.z = drop.z;
           sp.life = 0;
           sp.maxLife = 0.34 + Math.random() * 0.18;
-          sp.scale = 0.72 + Math.random() * 0.65;
+          sp.scale = 0.16 + Math.random() * 0.12;
         }
         const aheadS = p.s - 3 + Math.random() * 62;
         const latD = (Math.random() - 0.5) * 18;
@@ -1434,7 +1465,7 @@ export class MiasmaGameEngine {
         continue;
       }
       const prog = sp.life / sp.maxLife;
-      const rippleScale = sp.scale * (0.5 + prog * 1.15);
+      const rippleScale = sp.scale * (0.55 + prog * 0.55);
       _tmpDummy.position.set(sp.x, sp.y, sp.z);
       _tmpDummy.rotation.set(0, 0, 0);
       _tmpDummy.scale.set(rippleScale, 1, rippleScale);
