@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HorrorAudioEngine } from './audio';
 import {
   buildClingerMonster,
@@ -1046,6 +1047,9 @@ export class MiasmaGameEngine {
 
   private loadR35Vehicle(): void {
     const loader = new GLTFLoader();
+    // The uploaded R35 GLB uses EXT_meshopt_compression for its mesh buffers.
+    // Register the decoder before load() or GLTFLoader rejects the vehicle asset.
+    loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(
       '/R35.glb?v=d58c583626c84fcc37a37378091ed7fe4a4cf849dd1b0a688d785be3263cfe96',
       (gltf) => {
