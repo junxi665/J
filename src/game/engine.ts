@@ -163,6 +163,7 @@ export class MiasmaGameEngine {
   private input: InputState = createEmptyInput();
   private frameId = 0;
   private lastTime = 0;
+  private frameIntervalMs = 1000 / 60;
   private hudEmitAcc = 0;
   private disposed = false;
   private wheelSpin = 0;
@@ -1926,6 +1927,11 @@ export class MiasmaGameEngine {
   private tick = (): void => {
     if (this.disposed) return;
     const now = performance.now();
+    // Internal 60 Hz pacing limits mobile thermal load; no user-facing FPS cap setting.
+    if (now - this.lastTime < this.frameIntervalMs) {
+      this.frameId = requestAnimationFrame(this.tick);
+      return;
+    }
     // Keep real elapsed wall time for the race clock; simulation physics applies its own fixed-step cap.
     const rawDt = Math.min(0.25, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
