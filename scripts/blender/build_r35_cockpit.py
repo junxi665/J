@@ -162,11 +162,11 @@ for gx, gy, gr in [(-0.36,1.215,0.137),(-0.535,1.215,0.071),(-0.185,1.215,0.071)
     bar_between("R35_Gauge_Pointer",(gx,gy,-0.612),(gx+gr*0.48,gy+gr*0.12,-0.612),0.004,red)
     cyl("R35_Gauge_Hub",(gx,gy,-0.609),0.012,0.006,alloy)
 # OEM-style central display surround and tactile control keys.
-cube("R35_MFD_Surround",(0.12,1.105,-0.744),(0.43,0.29,0.028),alloy,0.025,(math.radians(-10),0,0))
-cube("R35_MFD_Glass",(0.12,1.105,-0.722),(0.37,0.215,0.009),screen,0.014,(math.radians(-10),0,0))
+cube("R35_MFD_Surround",(0.06,1.085,-0.744),(0.31,0.21,0.024),alloy,0.022,(math.radians(-10),0,0))
+cube("R35_MFD_Glass",(0.06,1.085,-0.722),(0.255,0.145,0.008),screen,0.012,(math.radians(-10),0,0))
 for side in [-1,1]:
     for idx in range(3):
-        cyl("R35_MFD_Hardkey",(0.12+side*0.285,1.19-idx*0.075,-0.735),0.018,0.018,black)
+        cyl("R35_MFD_Hardkey",(0.06+side*0.17,1.15-idx*0.055,-0.735),0.012,0.014,black)
 # Three GT-R center stack rotary controls with knurled rings and inset faces.
 for idx,x in enumerate([-0.08,0.12,0.32]):
     cyl("R35_Climate_Control_Bezel",(x,0.795,-0.775),0.061,0.028,alloy)
