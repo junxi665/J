@@ -1585,7 +1585,18 @@ export class MiasmaGameEngine {
           position: rig ? [Number(rig.group.position.x.toFixed(2)), Number(rig.group.position.y.toFixed(2)), Number(rig.group.position.z.toFixed(2))] : null,
         };
       });
-      console.info('[R35] rival grid debug ' + JSON.stringify(gridDebug));
+      const cameraPosition = new THREE.Vector3();
+      const cameraDirection = new THREE.Vector3();
+      const playerPosition = new THREE.Vector3();
+      this.mainCamera.getWorldPosition(cameraPosition);
+      this.mainCamera.getWorldDirection(cameraDirection);
+      this.playerRig.getWorldPosition(playerPosition);
+      console.info('[R35] rival grid debug ' + JSON.stringify({
+        player: playerPosition.toArray().map((v) => Number(v.toFixed(2))),
+        camera: cameraPosition.toArray().map((v) => Number(v.toFixed(2))),
+        direction: cameraDirection.toArray().map((v) => Number(v.toFixed(3))),
+        rivals: gridDebug.map((r) => ({...r, children: this.rivalRigs.get(r.id)?.group.children.length, scale: this.rivalRigs.get(r.id)?.group.scale.toArray()})),
+      }));
     }
 
     if (closestAheadDist < Infinity) {
