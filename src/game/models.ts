@@ -2581,12 +2581,9 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   const mountains = new THREE.Mesh(
     cityRingGeo,
     new THREE.MeshBasicMaterial({
-      map: textures.tokyoSkylineMap,
-      color: 0xe6effa,
+      color: 0x101b29,
       side: THREE.BackSide,
       fog: false,
-      transparent: true,
-      opacity: 0.98,
     })
   );
   mountains.position.y = 42;
