@@ -84,3 +84,16 @@ body,
   }
 }
 
+
+
+@keyframes windshieldDrift {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: .58; }
+  48% { transform: translate3d(2px, 9px, 0); opacity: .76; }
+  72% { transform: translate3d(-1px, 15px, 0); opacity: .42; }
+}
+.windshield-drop {
+  animation: windshieldDrift 5.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .windshield-drop { animation: none; }
+}
