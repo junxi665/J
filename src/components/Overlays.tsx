@@ -8,6 +8,7 @@ interface OverlaysProps {
   onToggleFullscreen: () => void;
   onStart: () => void;
   onOpenSettings: () => void;
+  onOpenControls:()=>void;
   onResume: () => void;
   onRestart: () => void;
   onTitle: () => void;
@@ -26,6 +27,7 @@ export function Overlays({
   onToggleFullscreen,
   onStart,
   onOpenSettings,
+  onOpenControls,
   onResume,
   onRestart,
   onTitle,
@@ -115,7 +117,7 @@ export function Overlays({
               }}
             >
               <SlidersHorizontal className="h-4 w-4 text-amber-400" />
-              <span>按鍵設定</span>
+              <span>遊戲設定</span>
             </button>
           </div>
         </footer>
@@ -150,8 +152,9 @@ export function Overlays({
               className="flex cursor-pointer items-center justify-center gap-1.5 border border-white/18 bg-white/5 px-5 py-2.5 text-sm font-medium text-slate-100 hover:bg-white/10"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
-              按鍵設定
+              遊戲設定
             </button>
+            <button type="button" onClick={onOpenControls} className="border border-white/18 bg-white/5 px-5 py-2.5 text-sm text-slate-100">自訂觸控按鍵</button>
             <button
               type="button"
               onClick={onRestart}
