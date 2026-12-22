@@ -116,12 +116,12 @@ for x in [-0.08,0.12,0.32]:
 cyl("R35_Engine_Start_Button",(0.47,0.91,-0.91),0.035,0.025,red)
 
 # Steering wheel: left hand drive, authentic three-spoke GT wheel
-torus("R35_Steering_Wheel_Rim",(-0.36,1.045,-0.48),0.205,0.022,leather)
-cyl("R35_Steering_Wheel_Hub",(-0.36,1.045,-0.48),0.068,0.055,black)
-cube("R35_Steering_Spoke_Top",(-0.36,1.165,-0.48),(0.035,0.13,0.035),alloy,0.012)
+torus("R35_Steering_Wheel_Rim",(-0.36,1.045,-0.48),0.185,0.019,leather)
+cyl("R35_Steering_Wheel_Hub",(-0.36,1.045,-0.48),0.060,0.050,black)
+cube("R35_Steering_Spoke_Top",(-0.36,1.15,-0.48),(0.03,0.11,0.03),alloy,0.01)
 for side in [-1,1]:
-    bar_between("R35_Steering_Spoke",( -0.36,1.045,-0.48),(-0.36+side*0.155,0.99,-0.48),0.018,alloy)
-    cube("R35_Steering_Button_Pod",(-0.36+side*0.12,1.045,-0.455),(0.07,0.055,0.025),black,0.015)
+    bar_between("R35_Steering_Spoke",( -0.36,1.045,-0.48),(-0.36+side*0.14,0.995,-0.48),0.016,alloy)
+    cube("R35_Steering_Button_Pod",(-0.36+side*0.105,1.045,-0.455),(0.06,0.05,0.022),black,0.012)
 # Paddle shifters
 for side in [-1,1]:
     cube("R35_Paddle_Shifter",(-0.36+side*0.25,1.08,-0.40),(0.025,0.16,0.025),alloy,0.012)
@@ -166,9 +166,9 @@ for side in [-1,1]:
     bar_between("R35_A_Pillar_Inner",(side*0.90,0.98,-1.25),(side*0.90,1.50,-1.12),0.008,leather)
 
 # Interior rear-view mirror at upper center; reflective surface faces rearward (+Z)
-bar_between("R35_Rearview_Mirror_Stem",(0,1.36,-0.68),(0,1.31,-0.48),0.018,alloy)
-cube("R35_Rearview_Mirror_Housing",(0,1.32,-0.43),(0.34,0.095,0.07),black,0.035)
-cube("R35_Rearview_Mirror_Glass",(0,1.32,-0.389),(0.29,0.061,0.008),glass,0.012)
+bar_between("R35_Rearview_Mirror_Stem",(0,1.49,-0.68),(0,1.46,-0.48),0.012,alloy)
+cube("R35_Rearview_Mirror_Housing",(0,1.46,-0.43),(0.22,0.055,0.04),black,0.022)
+cube("R35_Rearview_Mirror_Glass",(0,1.46,-0.405),(0.18,0.036,0.006),glass,0.008)
 
 # Pedal box and three drilled aluminum pedals
 cube("R35_Footwell",( -0.35,0.45,-0.93),(0.55,0.10,0.62),black,0.04)
