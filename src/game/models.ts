@@ -1448,7 +1448,7 @@ export function buildRivalCar(
     new THREE.BoxGeometry(1.92, 0.56, 4.55),
     mobileBodyMat
   );
-  mobileBody.position.set(0, 0.58, 0.02);
+  mobileBody.position.set(0, 1.42, 0.02);
   mobileBody.renderOrder = 5;
   group.add(mobileBody);
 
@@ -1456,7 +1456,7 @@ export function buildRivalCar(
     new THREE.BoxGeometry(1.34, 0.54, 1.92),
     new THREE.MeshBasicMaterial({ color: 0x091522, fog: false, toneMapped: false, depthTest: true })
   );
-  mobileCanopy.position.set(0, 1.08, -0.20);
+  mobileCanopy.position.set(0, 1.94, -0.20);
   mobileCanopy.renderOrder = 6;
   group.add(mobileCanopy);
 
@@ -1532,7 +1532,7 @@ export function buildRivalCar(
     new THREE.BoxGeometry(0.82, 0.12, 0.14),
     new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false, fog: false, depthTest: false })
   );
-  roofBeacon.position.set(0, 1.48, 0.42);
+  roofBeacon.position.set(0, 2.32, 0.42);
   roofBeacon.renderOrder = 50;
   group.add(roofBeacon);
 
@@ -1637,10 +1637,10 @@ export function buildRivalCar(
 
   // Curved Lathe wheels with brake rotors & red calipers
   const archPositions: [number, number, number][] = [
-    [-0.99, 0.41, -1.48],
-    [0.99, 0.41, -1.48],
-    [-1.02, 0.41, 1.44],
-    [1.02, 0.41, 1.44],
+    [-0.99, 1.0, -1.48],
+    [0.99, 1.0, -1.48],
+    [-1.02, 1.0, 1.44],
+    [1.02, 1.0, 1.44],
   ];
   const tireGeo = createLatheTireGeo(0.41, 0.34);
   const rotorGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16).rotateZ(Math.PI / 2);
