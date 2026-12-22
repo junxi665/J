@@ -862,7 +862,7 @@ export class MiasmaGameEngine {
     this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
     this.r35CockpitInterior.visible = this.r35CockpitLoaded && !isChase;
-    this.r35Model.visible = this.r35Loaded;
+    this.r35Model.visible = this.r35Loaded && this.cameraMode === 'chase';
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1187,9 +1187,9 @@ export class MiasmaGameEngine {
 
         this.playerCar.group.visible = false;
         this.r35Loaded = true;
-        // The original uploaded R35 model remains visible in both camera views.
+        // Keep the exterior R35 body hidden in first-person so it cannot occlude the driver's view.
         this.cockpit.group.visible = false;
-        this.r35Model.visible = true;
+        this.r35Model.visible = this.cameraMode === 'chase';
         console.info('[R35] mirror candidates', mirrorCandidates);
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
@@ -1251,10 +1251,10 @@ export class MiasmaGameEngine {
     const sz = (Math.random() - 0.5) * 0.04 * shakeAmt;
 
     const isChase = this.cameraMode === 'chase';
-    // Original uploaded R35 GLB is the player car in both chase and first-person modes.
+    // The exterior R35 body is shown only in chase view; the separate cockpit GLB supplies first-person geometry.
     this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
-    this.r35Model.visible = this.r35Loaded &&
+    this.r35Model.visible = this.r35Loaded && isChase &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
 
     const aspect = this.mainCamera.aspect || 1.6;
