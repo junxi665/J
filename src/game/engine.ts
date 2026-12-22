@@ -1081,15 +1081,15 @@ export class MiasmaGameEngine {
       // Driver eye point: slightly higher and farther back than the original near-origin
       // camera, with a controlled downward pitch so the steering wheel, dashboard and
       // sculpted hood all remain visible instead of looking like a bare road camera.
-      this.mainCamera.position.set(sx, 0.105 + sy, 0.12);
-      // Lower the horizon into the upper half of the windshield, like the reference driver's eye line.
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.19, -this.smoothedSteer * 0.018, latRoll + sz);
+      // Driver eye point sits just forward of the steering column; keep the windshield aperture dominant.
+      this.mainCamera.position.set(sx * 0.55, 0.14 + sy * 0.55, -0.02);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 66 : 72) : this.cameraMode === 'cockpit' ? 60 : 62;
-    const targetFov = baseFov + (p.speed / 72) * 11 + (this.state.nitroActive ? 8 : 0);
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 78 : 72) : this.cameraMode === 'cockpit' ? 82 : 62;
+    const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
       this.mainCamera.updateProjectionMatrix();
@@ -1130,26 +1130,24 @@ export class MiasmaGameEngine {
       sp.scale.set(2.0 + (p.speed / 45) * 1.6, 1.1 + (p.speed / 55) * 0.9, 1);
     }
 
-    // Steering wheel, speedometer needle & dynamic RPM shift-light LED bar (cockpit mode)
-    this.cockpit.steeringWheel.rotation.z = -this.smoothedSteer * 1.15;
-    const speedRatio = Math.min(1, p.speed / 72);
-    this.cockpit.speedNeedle.rotation.z = Math.PI * 0.72 - speedRatio * Math.PI * 1.44;
-    if (this.cockpit.rpmLeds.length > 0) {
-      const litCount = Math.ceil(speedRatio * this.cockpit.rpmLeds.length);
-      const redlineBlink = speedRatio > 0.9 && Math.sin(this.state.elapsedTime * 36) > 0;
-      for (let i = 0; i < this.cockpit.rpmLeds.length; i++) {
-        const mat = this.cockpit.rpmLeds[i].material as THREE.MeshBasicMaterial;
-        const on = i < litCount || redlineBlink;
-        if (!on) {
-          mat.color.setHex(0x181c22);
-        } else if (i < 2) {
-          mat.color.setHex(0x22c55e);
-        } else if (i < 4) {
-          mat.color.setHex(0xf59e0b);
-        } else {
-          mat.color.setHex(0xef4444);
-        }
-      }
+    // Live GT cockpit controls: wheel + attached gloves rotate together at a 55-degree lock.
+    this.cockpit.steeringWheel.rotation.z = -this.smoothedSteer * THREE.MathUtils.degToRad(55);
+    const speedKmh = Math.max(0, p.speed * 3.6);
+    const gear = THREE.MathUtils.clamp(Math.floor(speedKmh / 42) + 1, 1, 6);
+    const gearProgress = THREE.MathUtils.clamp((speedKmh - (gear - 1) * 42) / 42, 0, 1);
+    const rpm = Math.round(900 + gearProgress * 6200 + (this.input.throttle ? 260 : 0));
+    const boostBar = this.state.nitroActive ? 1.45 : this.input.throttle ? 0.85 : 0.25;
+    this.cockpit.updateDashboard(speedKmh, rpm, gear, boostBar);
+    const rpmRatio = THREE.MathUtils.clamp((rpm - 900) / 6500, 0, 1);
+    const litCount = Math.ceil(rpmRatio * this.cockpit.rpmLeds.length);
+    const redlineBlink = rpm > 6500 && Math.sin(this.state.elapsedTime * 36) > 0;
+    for (let i = 0; i < this.cockpit.rpmLeds.length; i++) {
+      const mat = this.cockpit.rpmLeds[i].material as THREE.MeshBasicMaterial;
+      const on = i < litCount || redlineBlink;
+      if (!on) mat.color.setHex(0x181c22);
+      else if (i < 6) mat.color.setHex(0x22c55e);
+      else if (i < 10) mat.color.setHex(0xf59e0b);
+      else mat.color.setHex(0xef4444);
     }
 
     // Weapon mount visual switch + recoil + radial star muzzle flash (BOTH cockpit & roof turret!)
