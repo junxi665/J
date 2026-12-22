@@ -414,6 +414,8 @@ export class MiasmaGameEngine {
     this.cockpit.group.visible = false;
     this.playerCar = buildPlayerGtCar(this.textures);
     this.playerCar.group.position.set(0, -1.27, 0);
+    // The uploaded R35 GLB is the only player vehicle; never show the old procedural body.
+    this.playerCar.group.visible = false;
     this.r35Model.position.set(0, -1.27, 0);
     this.r35Model.visible = false;
     this.playerRig.add(this.cockpit.group);
@@ -869,12 +871,10 @@ export class MiasmaGameEngine {
 
   toggleCameraView(): CameraViewMode {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
-    // The imported R35 GLB is the exterior vehicle used by chase view.
-    // This GLB contains no cabin/interior geometry, so cockpit view uses the
-    // dedicated live cockpit assembly while remaining attached to the same R35 rig.
-    this.cockpit.group.visible = this.cameraMode === 'cockpit';
-    this.playerCar.group.visible = !this.r35Loaded && this.cameraMode === 'chase';
-    this.r35Model.visible = this.r35Loaded && this.cameraMode === 'chase';
+    // Both camera modes render the exact same uploaded R35 GLB.
+    this.cockpit.group.visible = false;
+    this.playerCar.group.visible = false;
+    this.r35Model.visible = this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1138,10 +1138,9 @@ export class MiasmaGameEngine {
 
         this.playerCar.group.visible = false;
         this.r35Loaded = true;
-        // This GLB is an exterior-only vehicle. Chase view renders the imported
-        // R35 body; driver view renders the live cockpit rig on the same player rig.
-        this.cockpit.group.visible = this.cameraMode === 'cockpit';
-        this.r35Model.visible = this.cameraMode === 'chase';
+        // Keep the uploaded R35 visible in both chase and driver views.
+        this.cockpit.group.visible = false;
+        this.r35Model.visible = true;
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
           scale,
@@ -1151,7 +1150,10 @@ export class MiasmaGameEngine {
       },
       undefined,
       (error) => {
-        console.error('[R35] Failed to load /R35.glb; retaining procedural fallback vehicle.', error);
+        this.r35Loaded = false;
+        this.r35Model.visible = false;
+        this.playerCar.group.visible = false;
+        console.error('[R35] Failed to load /R35.glb. Procedural fallback is disabled so the wrong car is never shown.', error);
       },
     );
   }
@@ -1200,10 +1202,10 @@ export class MiasmaGameEngine {
     // One R35 player rig drives both cameras. The supplied GLB has no cabin
     // meshes, so use its original exterior in chase view and the live cockpit
     // assembly for the interior camera instead of placing the camera inside opaque body panels.
-    this.cockpit.group.visible = !isChase;
-    this.playerCar.group.visible =
-      !this.r35Loaded && isChase && (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
-    this.r35Model.visible = this.r35Loaded && isChase &&
+    // One vehicle asset across both camera modes: the uploaded R35 GLB.
+    this.cockpit.group.visible = false;
+    this.playerCar.group.visible = false;
+    this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
 
     const aspect = this.mainCamera.aspect || 1.6;
@@ -1245,13 +1247,10 @@ export class MiasmaGameEngine {
       this.mainCamera.updateProjectionMatrix();
     }
 
-    // Animate imported Nissan R35 wheel assemblies when available; retain procedural fallback only while GLB loads.
+    // Animate only the uploaded R35 wheel assemblies; never use the old vehicle as fallback.
     if (this.r35Loaded) {
       for (const wh of this.r35Wheels) wh.rotation.z -= (p.speed / 0.36) * dt;
       for (const fp of this.r35FrontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
-    } else {
-      for (const wh of this.playerCar.wheels) wh.rotation.x -= (p.speed / 0.42) * dt;
-      for (const fp of this.playerCar.frontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
     }
     const isBraking = this.input.brake;
     this.playerCar.brakeGlowMat.color.setHex(isBraking ? 0xff4242 : 0xff1e24);
