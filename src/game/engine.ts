@@ -219,7 +219,7 @@ export class MiasmaGameEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.28;
+    this.renderer.toneMappingExposure = 1.36;
     this.renderer.setPixelRatio(this.isSoftwareGl || this.isMobileDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     // Mobile devices use a lower thermal-load profile: no real-time shadow maps.
     this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isMobileDevice;
@@ -244,7 +244,7 @@ export class MiasmaGameEngine {
     this.scene = new THREE.Scene();
     const fogColor = 0x0c1626;
     this.scene.background = new THREE.Color(fogColor);
-    this.scene.fog = new THREE.FogExp2(fogColor, 0.0042);
+    this.scene.fog = new THREE.FogExp2(fogColor, 0.0036);
 
     this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
     // Rich metropolitan night-expressway specular reflection dome so carbon, clearcoat & glass truly gleam!
@@ -318,7 +318,7 @@ export class MiasmaGameEngine {
     this.scene.add(this.cloudVeil);
 
     // Balanced urban skylight fill vs dark wet bituminous tarmac
-    this.hemiLight = new THREE.HemisphereLight(0x5c7291, 0x16181e, 0.72);
+    this.hemiLight = new THREE.HemisphereLight(0x6d83a2, 0x1b2028, 0.82);
     this.scene.add(this.hemiLight);
 
     const moonLight = new THREE.DirectionalLight(0xaad0f5, 0.55);
@@ -1224,13 +1224,14 @@ export class MiasmaGameEngine {
     } else {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
       // Driver-eye camera sits inside the original R35 GLB cabin, not the legacy generated cockpit.
-      this.mainCamera.position.set(-0.34 + sx * 0.55, -0.22 + sy * 0.35, 0.12);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
+      // Raise and advance the driver eye: clear the oversized dashboard and A-pillar while retaining the R35 cabin.
+      this.mainCamera.position.set(-0.28 + sx * 0.35, -0.02 + sy * 0.2, -0.22);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.10, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 78 : 72) : this.cameraMode === 'cockpit' ? 82 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 80 : 72) : this.cameraMode === 'cockpit' ? 85 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
