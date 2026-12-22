@@ -1269,7 +1269,7 @@ export class MiasmaGameEngine {
       // Driver eye point aligned to the R35 cockpit assembly: low enough to
       // clear the windshield header and far enough back to reveal the wheel,
       // gloved hands, dashboard and the road through the windshield.
-      this.mainCamera.position.set(-0.025 + sx * 0.55, 0.30 + sy * 0.35, 0.28);
+      this.mainCamera.position.set(-0.025 + sx * 0.55, 0.30 + sy * 0.35, 0.42);
       this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
