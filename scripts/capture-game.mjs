@@ -8,7 +8,7 @@ await fs.mkdir(outputDir, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const results = [];
 
-async function capture(name, viewport, isMobile = false) {
+async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: isMobile ? 1 : 1,
@@ -25,6 +25,7 @@ async function capture(name, viewport, isMobile = false) {
 
   const url = new URL(baseUrl);
   url.searchParams.set('autostart', '1');
+  url.searchParams.set('captureView', cameraView);
   url.searchParams.set('capture', Date.now().toString());
 
   const response = await page.goto(url.toString(), {
