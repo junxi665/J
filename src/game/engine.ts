@@ -1207,10 +1207,10 @@ export class MiasmaGameEngine {
           rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
           this.r35Model.add(rearGlow);
         }
-        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.12;
+        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.05;
         // Twin exhaust outlets sit low on the rear valance. Keep each flame
         // just outside the bumper so the camera sees two distinct jets.
-        const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.105;
+        const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.30;
         const coneGeo = new THREE.ConeGeometry(0.105, 0.58, 16);
         coneGeo.rotateX(Math.PI / 2);
         const coreGeo = new THREE.ConeGeometry(0.055, 0.42, 14);
@@ -1378,8 +1378,8 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.24 + sx * 0.12, 0.42 + sy * 0.1, 0.10);
-      this.mainCamera.rotation.set(this.smoothedPitch + 0.055, -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.position.set(-0.24 + sx * 0.12, 0.18 + sy * 0.1, 0.10);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.08, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
@@ -1416,8 +1416,8 @@ export class MiasmaGameEngine {
       const innerMat = inner.material as THREE.MeshBasicMaterial;
       outerMat.opacity = this.state.nitroActive ? 0.94 : 0.88;
       innerMat.opacity = this.state.nitroActive ? 0.9 : 0.96;
-      outerMat.color.setHex(this.state.nitroActive ? 0x49dfff : 0xff4b0b);
-      innerMat.color.setHex(this.state.nitroActive ? 0xc8faff : 0xffdf8a);
+      outerMat.color.setHex(0xff4b0b);
+      innerMat.color.setHex(0xffdf8a);
       const pulse = 0.86 + Math.random() * 0.34;
       fl.scale.set(1.2 * pulse, 1.2 * pulse, 1.15 + Math.random() * 0.45);
     }
