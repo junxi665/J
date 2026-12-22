@@ -23,6 +23,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const pageErrors = [];
   const r35AssetResponses = [];
   const r35LoadMessages = [];
+  let resolveR35Loaded;
+  const r35Loaded = new Promise(resolve => { resolveR35Loaded = resolve; });
   page.on('response', response => {
     if (new URL(response.url()).pathname.toLowerCase().endsWith('/r35.glb')) {
       r35AssetResponses.push({ status: response.status(), contentLength: response.headers()['content-length'] || null, url: response.url() });
@@ -30,7 +32,10 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   });
   page.on('console', message => {
     if (message.type() === 'error') consoleErrors.push(message.text());
-    if (message.text().includes('[R35]')) r35LoadMessages.push(message.text());
+    if (message.text().includes('[R35]')) {
+      r35LoadMessages.push(message.text());
+      if (message.text().includes('GLB vehicle loaded')) resolveR35Loaded();
+    }
   });
   page.on('pageerror', error => pageErrors.push(error.message));
 
@@ -43,7 +48,10 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     waitUntil: 'domcontentloaded',
     timeout: 90000,
   });
-  await page.waitForTimeout(18000);
+  // Capture the actual launch grid, not a late frame after the opponents have spread out.
+  // Wait for the uploaded R35 model to finish loading, then allow one second for the scene to settle.
+  await Promise.race([r35Loaded, page.waitForTimeout(25000)]);
+  await page.waitForTimeout(1200);
 
   const canvasCount = await page.locator('canvas').count();
   const canvasVisible = canvasCount > 0 && await page.locator('canvas').first().isVisible().catch(() => false);
