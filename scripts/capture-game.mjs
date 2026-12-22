@@ -59,9 +59,6 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   await page.keyboard.down('ArrowUp');
   await page.keyboard.down('ShiftLeft');
   await page.waitForTimeout(12000);
-  await page.keyboard.up('ShiftLeft');
-  await page.keyboard.up('ArrowUp');
-  await page.waitForTimeout(900);
 
   const canvasCount = await page.locator('canvas').count();
   const canvasVisible = canvasCount > 0 && await page.locator('canvas').first().isVisible().catch(() => false);
@@ -70,6 +67,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   // Drop any unresolved remote font faces so screenshot capture cannot wait on them.
   await page.evaluate(() => document.fonts.clear());
   await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled', timeout: 45000 });
+  await page.keyboard.up('ShiftLeft');
+  await page.keyboard.up('ArrowUp');
 
   const result = {
     name,
