@@ -1185,7 +1185,7 @@ export class MiasmaGameEngine {
         const parentInverse = new THREE.Matrix4().copy(this.r35Model.matrixWorld).invert();
         const finalBounds = new THREE.Box3().setFromObject(model).applyMatrix4(parentInverse);
         const rearZ = finalBounds.max.z + 0.035;
-        const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.20;
+        const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.30;
         const rearWidth = finalBounds.max.x - finalBounds.min.x;
         const rearLampY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.34;
         model.traverse((node) => {
