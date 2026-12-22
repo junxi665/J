@@ -1377,23 +1377,15 @@ export function buildRivalCar(
   textures: ProceduralTexturePack
 ): RivalRig {
   const group = new THREE.Group();
-  group.scale.setScalar(1.55);
   // Keep each rival's paint readable at phone scale: a dark carbon overlay was
   // crushing the distinct roster colors into nearly identical black silhouettes.
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(color).lerp(new THREE.Color(accentColor), 0.48),
-    emissive: new THREE.Color(accentColor),
-    emissiveIntensity: 0.42,
-    toneMapped: false,
-    roughness: 0.32,
-    metalness: 0.42,
+    color,
+    roughness: 0.27,
+    metalness: 0.58,
     clearcoat: 1.0,
     clearcoatRoughness: 0.11,
-    envMapIntensity: 1.6,
-    side: THREE.DoubleSide,
-    depthTest: true,
-    depthWrite: true,
-    toneMapped: false,
+    envMapIntensity: 1.2,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0x13171d,
@@ -1492,39 +1484,35 @@ export function buildRivalCar(
   plate.position.set(0, 0.58, 2.46);
   group.add(plate);
 
-  // GT-R signature: four separate circular LED rings, never a full-width light bar.
-  const tailLensMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.24, metalness: 0.45 });
-  const tailRingMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
-  const tailCoreMat = new THREE.MeshBasicMaterial({ color: 0x8f1118, toneMapped: false });
-  const tailRingGeo = new THREE.TorusGeometry(0.17, 0.034, 10, 28);
-  for (const sx of [-0.78, -0.48, 0.48, 0.78]) {
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.045, 28), tailLensMat);
-    lens.rotation.x = Math.PI / 2;
-    lens.position.set(sx, 0.84, 2.425);
-    const ring = new THREE.Mesh(tailRingGeo, tailRingMat);
-    ring.position.set(sx, 0.84, 2.45);
-    const core = new THREE.Mesh(new THREE.CircleGeometry(0.115, 28), tailCoreMat);
-    core.position.set(sx, 0.84, 2.452);
-    group.add(lens, ring, core);
+  // Sleek full-width crimson/amber LED taillight strip
+  const tailHousing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.17, 0.08), new THREE.MeshBasicMaterial({ color: 0x070405 }));
+  tailHousing.position.set(0, 0.84, 2.41);
+  group.add(tailHousing);
+
+  const tailMat = new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false });
+  const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.036, 0.05), tailMat);
+  tailBar.position.set(0, 0.84, 2.435);
+  group.add(tailBar);
+  for (const sx of [-0.74, -0.56, 0.56, 0.74]) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.095, 0.055), tailMat);
+    seg.position.set(sx, 0.84, 2.44);
+    group.add(seg);
   }
-
-
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
 
   const glowMat = new THREE.SpriteMaterial({
     map: textures.glowSprite,
-    color: 0xff2028,
+    color: accentColor,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.7,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const glowL = new THREE.Sprite(glowMat);
-  glowL.position.set(-0.63, 0.84, 2.48);
-  glowL.scale.set(0.72, 0.58, 1);
+  glowL.position.set(-0.68, 0.86, 2.48);
+  glowL.scale.set(2.2, 1.05, 1);
   const glowR = new THREE.Sprite(glowMat);
-  glowR.position.set(0.63, 0.84, 2.48);
-  glowR.scale.set(0.72, 0.58, 1);
+  glowR.position.set(0.68, 0.86, 2.48);
+  glowR.scale.set(2.2, 1.05, 1);
   group.add(glowL, glowR);
 
   // Wet asphalt taillight reflection streak
@@ -1610,10 +1598,10 @@ export function buildRivalCar(
 
   // Curved Lathe wheels with brake rotors & red calipers
   const archPositions: [number, number, number][] = [
-    [-1.02, 0.4, -1.48],
-    [1.02, 0.4, -1.48],
-    [-1.06, 0.43, 1.44],
-    [1.06, 0.43, 1.44],
+    [-0.99, 0.41, -1.48],
+    [0.99, 0.41, -1.48],
+    [-1.02, 0.41, 1.44],
+    [1.02, 0.41, 1.44],
   ];
   const tireGeo = createLatheTireGeo(0.41, 0.34);
   const rotorGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16).rotateZ(Math.PI / 2);
@@ -1651,16 +1639,6 @@ export function buildRivalCar(
   const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.16), beaconMat);
   beacon.position.set(0, role === 'blocker' ? 1.72 : 1.38, 0.15);
   group.add(beacon);
-
-  // Custom lofted rival meshes are kept out of frustum-culling edge cases on mobile.
-  group.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
-    node.frustumCulled = false;
-    const materials = Array.isArray(node.material) ? node.material : [node.material];
-    for (const material of materials) {
-      material.fog = false;
-    }
-  });
 
   return { group, wheels, hitMeshes, telegraphLights: [beacon, headL, headR], tailLightMaterial: tailMat, exhaustFlames };
 }
