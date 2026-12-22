@@ -114,6 +114,7 @@ export class MiasmaGameEngine {
   private playerCar!: PlayerCarRig;
   private r35Model = new THREE.Group();
   private r35Wheels: THREE.Object3D[] = [];
+  private r35FrontWheelPivots: THREE.Group[] = [];
   private r35Loaded = false;
   private cameraMode: CameraViewMode = 'chase';
   private headlightLeft!: THREE.SpotLight;
@@ -1045,13 +1046,19 @@ export class MiasmaGameEngine {
       (gltf) => {
         const model = gltf.scene;
         model.name = 'R35_Player_Vehicle';
+
+        // The source GLB includes a large display floor; it is not part of the car.
+        const sourceFloor = model.getObjectByName('Plane');
+        sourceFloor?.parent?.remove(sourceFloor);
+
+        // This R35 asset faces +Z. The game track uses -Z as the forward direction.
+        model.rotation.y = Math.PI;
+
         model.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
           node.castShadow = true;
           node.receiveShadow = true;
           node.frustumCulled = false;
-          const nodeName = node.name.toLowerCase();
-          if (/(wheel|tire|tyre|rim)/.test(nodeName)) this.r35Wheels.push(node);
           if (node.material) {
             const materials = Array.isArray(node.material) ? node.material : [node.material];
             for (const material of materials) {
@@ -1061,14 +1068,48 @@ export class MiasmaGameEngine {
             }
           }
         });
+
+        // Separate the four wheel assemblies into steer pivots and spin groups.
+        const wheelNames = ['Wheel.Ft.L', 'Wheel.Ft.R', 'Wheel.Bk.L', 'Wheel.Bk.R'];
+        for (const wheelName of wheelNames) {
+          const wheelPivot = model.getObjectByName(wheelName);
+          if (!wheelPivot || !wheelPivot.parent) {
+            console.warn('[R35] Missing wheel assembly:', wheelName);
+            continue;
+          }
+          const originalParent = wheelPivot.parent;
+          const steerPivot = new THREE.Group();
+          steerPivot.name = wheelName + '.SteerPivot';
+          steerPivot.position.copy(wheelPivot.position);
+          steerPivot.quaternion.copy(wheelPivot.quaternion);
+          steerPivot.scale.copy(wheelPivot.scale);
+          originalParent.add(steerPivot);
+          originalParent.remove(wheelPivot);
+          wheelPivot.position.set(0, 0, 0);
+          wheelPivot.quaternion.identity();
+          wheelPivot.scale.set(1, 1, 1);
+          steerPivot.add(wheelPivot);
+
+          const spinGroup = new THREE.Group();
+          spinGroup.name = wheelName + '.Spin';
+          const wheelChildren = [...wheelPivot.children];
+          for (const child of wheelChildren) {
+            wheelPivot.remove(child);
+            spinGroup.add(child);
+          }
+          wheelPivot.add(spinGroup);
+          this.r35Wheels.push(spinGroup);
+          if (wheelName.startsWith('Wheel.Ft')) this.r35FrontWheelPivots.push(steerPivot);
+        }
+
         const bounds = new THREE.Box3().setFromObject(model);
         const size = bounds.getSize(new THREE.Vector3());
-        const longest = Math.max(size.x, size.y, size.z);
-        if (!Number.isFinite(longest) || longest < 0.001) {
+        const horizontalLength = Math.max(size.x, size.z);
+        if (!Number.isFinite(horizontalLength) || horizontalLength < 0.001) {
           console.error('[R35] Loaded model has invalid bounds; keeping fallback vehicle.');
           return;
         }
-        const scale = 4.9 / longest;
+        const scale = 4.9 / horizontalLength;
         model.scale.setScalar(scale);
         const scaledBounds = new THREE.Box3().setFromObject(model);
         const center = scaledBounds.getCenter(new THREE.Vector3());
@@ -1091,13 +1132,15 @@ export class MiasmaGameEngine {
           object.parent?.remove(object);
           this.r35Model.add(object);
         }
+
         this.playerCar.group.visible = false;
         this.r35Model.visible = this.cameraMode === 'chase';
         this.r35Loaded = true;
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
           scale,
-          animatedWheelNodes: this.r35Wheels.length,
+          animatedWheelAssemblies: this.r35Wheels.length,
+          steerableFrontWheels: this.r35FrontWheelPivots.length,
         });
       },
       undefined,
@@ -1185,9 +1228,13 @@ export class MiasmaGameEngine {
     }
 
     // Animate player widebody GT car: true wheel radius spin, front steering pivots, brake lights, exhaust flames & tire spray!
-    for (const wh of this.playerCar.wheels) wh.rotation.x -= (p.speed / 0.42) * dt;
-    for (const wh of this.r35Wheels) wh.rotation.x -= (p.speed / 0.42) * dt;
-    for (const fp of this.playerCar.frontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
+    if (this.r35Loaded) {
+      for (const wh of this.r35Wheels) wh.rotation.z -= (p.speed / 0.36) * dt;
+      for (const fp of this.r35FrontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
+    } else {
+      for (const wh of this.playerCar.wheels) wh.rotation.x -= (p.speed / 0.42) * dt;
+      for (const fp of this.playerCar.frontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
+    }
     const isBraking = this.input.brake;
     this.playerCar.brakeGlowMat.color.setHex(isBraking ? 0xff4242 : 0xff1e24);
     for (const bh of this.playerCar.brakeHalos) {
