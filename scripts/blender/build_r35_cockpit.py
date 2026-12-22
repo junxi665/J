@@ -166,9 +166,9 @@ for side in [-1,1]:
     bar_between("R35_A_Pillar_Inner",(side*0.90,0.98,-1.25),(side*0.90,1.50,-1.12),0.008,leather)
 
 # Interior rear-view mirror at upper center; reflective surface faces rearward (+Z)
-bar_between("R35_Rearview_Mirror_Stem",(0,1.49,-0.68),(0,1.46,-0.48),0.012,alloy)
-cube("R35_Rearview_Mirror_Housing",(0,1.46,-0.43),(0.22,0.055,0.04),black,0.022)
-cube("R35_Rearview_Mirror_Glass",(0,1.46,-0.405),(0.18,0.036,0.006),glass,0.008)
+bar_between("R35_Rearview_Mirror_Stem",(0,1.47,-0.53),(0,1.46,-0.48),0.010,alloy)
+cube("R35_Rearview_Mirror_Housing",(0,1.46,-0.43),(0.25,0.06,0.04),black,0.022)
+cube("R35_Rearview_Mirror_Glass",(0,1.46,-0.405),(0.21,0.04,0.006),glass,0.008)
 
 # Pedal box and three drilled aluminum pedals
 cube("R35_Footwell",( -0.35,0.45,-0.93),(0.55,0.10,0.62),black,0.04)
