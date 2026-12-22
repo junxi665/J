@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HorrorAudioEngine } from './audio';
 import {
   buildClingerMonster,
@@ -111,6 +112,9 @@ export class MiasmaGameEngine {
   private playerRig = new THREE.Group();
   private cockpit!: CockpitRig;
   private playerCar!: PlayerCarRig;
+  private r35Model = new THREE.Group();
+  private r35Wheels: THREE.Object3D[] = [];
+  private r35Loaded = false;
   private cameraMode: CameraViewMode = 'chase';
   private headlightLeft!: THREE.SpotLight;
   private headlightRight!: THREE.SpotLight;
@@ -409,8 +413,12 @@ export class MiasmaGameEngine {
     this.cockpit.group.visible = false;
     this.playerCar = buildPlayerGtCar(this.textures);
     this.playerCar.group.position.set(0, -1.27, 0);
+    this.r35Model.position.set(0, -1.27, 0);
+    this.r35Model.visible = false;
     this.playerRig.add(this.cockpit.group);
     this.playerRig.add(this.playerCar.group);
+    this.playerRig.add(this.r35Model);
+    this.loadR35Vehicle();
     this.playerRig.add(this.mainCamera);
     this.mainCamera.position.set(0, 1.05, 6.2);
 
@@ -861,7 +869,8 @@ export class MiasmaGameEngine {
   toggleCameraView(): CameraViewMode {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
     this.cockpit.group.visible = this.cameraMode === 'cockpit';
-    this.playerCar.group.visible = this.cameraMode === 'chase';
+    this.playerCar.group.visible = !this.r35Loaded && this.cameraMode === 'chase';
+    this.r35Model.visible = this.r35Loaded && this.cameraMode === 'chase';
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1029,6 +1038,75 @@ export class MiasmaGameEngine {
     window.addEventListener('resize', this.handleResize);
   }
 
+  private loadR35Vehicle(): void {
+    const loader = new GLTFLoader();
+    loader.load(
+      '/R35.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        model.name = 'R35_Player_Vehicle';
+        model.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          node.castShadow = true;
+          node.receiveShadow = true;
+          node.frustumCulled = false;
+          const nodeName = node.name.toLowerCase();
+          if (/(wheel|tire|tyre|rim)/.test(nodeName)) this.r35Wheels.push(node);
+          if (node.material) {
+            const materials = Array.isArray(node.material) ? node.material : [node.material];
+            for (const material of materials) {
+              if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+                material.envMapIntensity = Math.max(material.envMapIntensity || 1, 1.15);
+              }
+            }
+          }
+        });
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const longest = Math.max(size.x, size.y, size.z);
+        if (!Number.isFinite(longest) || longest < 0.001) {
+          console.error('[R35] Loaded model has invalid bounds; keeping fallback vehicle.');
+          return;
+        }
+        const scale = 4.9 / longest;
+        model.scale.setScalar(scale);
+        const scaledBounds = new THREE.Box3().setFromObject(model);
+        const center = scaledBounds.getCenter(new THREE.Vector3());
+        model.position.x -= center.x;
+        model.position.y -= scaledBounds.min.y;
+        model.position.z -= center.z;
+        this.r35Model.add(model);
+
+        const attachedSystems = [
+          this.playerCar.turretMount,
+          this.playerCar.shotgunBarrels,
+          this.playerCar.mgBarrel,
+          this.playerCar.muzzleFlashGroup,
+          this.playerCar.headlightPool,
+          ...this.playerCar.sprayPlumes,
+          ...this.playerCar.brakeHalos,
+          this.playerCar.redTrail,
+        ];
+        for (const object of attachedSystems) {
+          object.parent?.remove(object);
+          this.r35Model.add(object);
+        }
+        this.playerCar.group.visible = false;
+        this.r35Model.visible = this.cameraMode === 'chase';
+        this.r35Loaded = true;
+        console.info('[R35] GLB vehicle loaded', {
+          dimensions: { x: size.x, y: size.y, z: size.z },
+          scale,
+          animatedWheelNodes: this.r35Wheels.length,
+        });
+      },
+      undefined,
+      (error) => {
+        console.error('[R35] Failed to load /R35.glb; retaining procedural fallback vehicle.', error);
+      },
+    );
+  }
+
   private updateVisuals(dt: number): void {
     const p = this.state.player;
     const t = this.state.terror;
@@ -1108,6 +1186,7 @@ export class MiasmaGameEngine {
 
     // Animate player widebody GT car: true wheel radius spin, front steering pivots, brake lights, exhaust flames & tire spray!
     for (const wh of this.playerCar.wheels) wh.rotation.x -= (p.speed / 0.42) * dt;
+    for (const wh of this.r35Wheels) wh.rotation.x -= (p.speed / 0.42) * dt;
     for (const fp of this.playerCar.frontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
     const isBraking = this.input.brake;
     this.playerCar.brakeGlowMat.color.setHex(isBraking ? 0xff4242 : 0xff1e24);
