@@ -130,7 +130,6 @@ export class MiasmaGameEngine {
   private clinger!: ReturnType<typeof buildClingerMonster>;
   private rivalRigs = new Map<string, RivalRig>();
   private rivalPreviousSpeeds = new Map<string, number>();
-  private r35TailLightBars: THREE.Mesh[] = [];
   private hasLoggedRivalGrid = false;
   private stalkerMeshes: THREE.Group[] = [];
   private pickupMeshes: THREE.Group[] = [];
@@ -1173,16 +1172,6 @@ export class MiasmaGameEngine {
         model.position.z -= center.z;
         this.r35Model.add(model);
 
-        // Real emissive LED brake bars attached to the imported R35 rear fascia.
-        // Their local placement matches the normalized 4.9m vehicle rig.
-        const tailLampMaterial = new THREE.MeshBasicMaterial({ color: 0xff3038, toneMapped: false });
-        for (const side of [-1, 1]) {
-          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.035), tailLampMaterial.clone());
-          lamp.position.set(side * 0.67, 0.79, 2.43);
-          this.r35Model.add(lamp);
-          this.r35TailLightBars.push(lamp);
-        }
-
         const attachedSystems = [
           this.playerCar.turretMount,
           this.playerCar.shotgunBarrels,
@@ -1312,9 +1301,6 @@ export class MiasmaGameEngine {
     for (const bh of this.playerCar.brakeHalos) {
       (bh.material as THREE.SpriteMaterial).opacity = isBraking ? 0.98 : 0.78;
       bh.scale.set(isBraking ? 2.45 : 1.9, isBraking ? 1.05 : 0.88, 1);
-    }
-    for (const lamp of this.r35TailLightBars) {
-      (lamp.material as THREE.MeshBasicMaterial).color.setHex(isBraking ? 0xffeeee : 0xff343a);
     }
     const gearShiftPop =
       this.input.throttle &&
