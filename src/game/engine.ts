@@ -1229,7 +1229,41 @@ export class MiasmaGameEngine {
           }));
           outer.position.z = 0.50;
           inner.position.z = 0.40;
-          flame.add(outer, inner);
+          // Camera-facing flame silhouettes guarantee a clearly readable jet
+          // from the rear chase view even when the low-poly exhaust tubes occlude.
+          const outerShape = new THREE.Shape();
+          outerShape.moveTo(-0.16, -0.02);
+          outerShape.quadraticCurveTo(-0.19, 0.26, -0.08, 0.48);
+          outerShape.lineTo(0, 0.88);
+          outerShape.lineTo(0.08, 0.48);
+          outerShape.quadraticCurveTo(0.19, 0.26, 0.16, -0.02);
+          outerShape.closePath();
+          const innerShape = new THREE.Shape();
+          innerShape.moveTo(-0.075, -0.01);
+          innerShape.quadraticCurveTo(-0.09, 0.2, 0, 0.58);
+          innerShape.quadraticCurveTo(0.09, 0.2, 0.075, -0.01);
+          innerShape.closePath();
+          const outerSilhouette = new THREE.Mesh(
+            new THREE.ShapeGeometry(outerShape),
+            new THREE.MeshBasicMaterial({
+              color: 0xff4b0b, transparent: true, opacity: 0.96,
+              blending: THREE.AdditiveBlending, depthWrite: false,
+              depthTest: false, side: THREE.DoubleSide, toneMapped: false,
+            })
+          );
+          const innerSilhouette = new THREE.Mesh(
+            new THREE.ShapeGeometry(innerShape),
+            new THREE.MeshBasicMaterial({
+              color: 0xffdf8a, transparent: true, opacity: 0.98,
+              blending: THREE.AdditiveBlending, depthWrite: false,
+              depthTest: false, side: THREE.DoubleSide, toneMapped: false,
+            })
+          );
+          outerSilhouette.position.z = 0.06;
+          innerSilhouette.position.z = 0.075;
+          outerSilhouette.renderOrder = 999;
+          innerSilhouette.renderOrder = 1000;
+          flame.add(outer, inner, outerSilhouette, innerSilhouette);
           this.r35Model.add(flame);
           this.r35ExhaustFlames.push(flame);
         }
