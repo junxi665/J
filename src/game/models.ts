@@ -1381,7 +1381,8 @@ export function buildRivalCar(
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color,
     emissive: new THREE.Color(accentColor),
-    emissiveIntensity: 1.05,
+    emissiveIntensity: 1.45,
+    toneMapped: false,
     roughness: 0.27,
     metalness: 0.58,
     clearcoat: 1.0,
@@ -1504,9 +1505,10 @@ export function buildRivalCar(
   // High-mounted colored rear ID beacon makes each AI rival readable at phone scale.
   const roofBeacon = new THREE.Mesh(
     new THREE.BoxGeometry(0.82, 0.12, 0.14),
-    new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false, fog: false, depthTest: false })
   );
-  roofBeacon.position.set(0, 1.34, 0.42);
+  roofBeacon.position.set(0, 1.68, 0.42);
+  roofBeacon.renderOrder = 50;
   group.add(roofBeacon);
 
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
@@ -1651,6 +1653,16 @@ export function buildRivalCar(
   const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.16), beaconMat);
   beacon.position.set(0, role === 'blocker' ? 1.72 : 1.38, 0.15);
   group.add(beacon);
+
+  // Custom lofted rival meshes are kept out of frustum-culling edge cases on mobile.
+  group.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    node.frustumCulled = false;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    for (const material of materials) {
+      material.fog = false;
+    }
+  });
 
   return { group, wheels, hitMeshes, telegraphLights: [beacon, headL, headR], tailLightMaterial: tailMat, exhaustFlames };
 }
