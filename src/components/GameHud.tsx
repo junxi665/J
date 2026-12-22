@@ -165,6 +165,29 @@ export function GameHud({
         }}
       />
 
+      {/* Water beads and short gravity trails on the windshield in driver view. */}
+      {cameraMode === 'cockpit' && (
+        <svg className="pointer-events-none fixed inset-0 h-full w-full windshield-rain" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="windshieldDrop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#e8f5ff" stopOpacity="0.62" />
+              <stop offset="0.42" stopColor="#8eb8d2" stopOpacity="0.20" />
+              <stop offset="1" stopColor="#dceeff" stopOpacity="0.06" />
+            </linearGradient>
+          </defs>
+          {[
+            [154, 176, 5], [318, 290, 3], [492, 132, 4], [690, 245, 5],
+            [856, 160, 3], [1030, 305, 4], [1210, 188, 5], [1320, 392, 3],
+            [248, 540, 3], [580, 470, 4], [940, 555, 3], [1160, 660, 4],
+          ].map(([x, y, radius], index) => (
+            <g key={index} className="windshield-drop" style={{ animationDelay: `${index * -0.43}s` }}>
+              <ellipse cx={x} cy={y} rx={radius * 0.78} ry={radius * 1.35} fill="url(#windshieldDrop)" stroke="#d9efff" strokeOpacity="0.22" strokeWidth="1" />
+              <path d={`M${x - radius * 0.38} ${y - radius * 0.35} Q${x - radius * 0.12} ${y - radius * 0.9} ${x + radius * 0.18} ${y - radius * 0.55}`} fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1.1" strokeLinecap="round" />
+            </g>
+          ))}
+        </svg>
+      )}
+
       {/* Cracked windshield fractures */}
       {hud.glassCracks > 0.04 && (
         <svg
