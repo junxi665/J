@@ -57,7 +57,9 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   await Promise.race([Promise.all([r35Loaded, r35CockpitLoaded]), page.waitForTimeout(18000)]);
   // Exercise the live simulation before capture: autostart alone leaves the car stationary.
   await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('ShiftLeft');
   await page.waitForTimeout(6500);
+  await page.keyboard.up('ShiftLeft');
   await page.keyboard.up('ArrowUp');
   await page.waitForTimeout(900);
 
