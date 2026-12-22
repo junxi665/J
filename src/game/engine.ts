@@ -877,7 +877,9 @@ export class MiasmaGameEngine {
     // contains no factory interior meshes.
     this.cockpit.group.visible = this.cameraMode === 'cockpit';
     this.playerCar.group.visible = false;
-    this.r35Model.visible = this.r35Loaded;
+    // The R35 exterior is shown in chase view. In cockpit view the camera
+    // uses the attached R35 driver cockpit so exterior roof/body panels cannot occlude it.
+    this.r35Model.visible = this.r35Loaded && this.cameraMode === 'chase';
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1151,9 +1153,10 @@ export class MiasmaGameEngine {
 
         this.playerCar.group.visible = false;
         this.r35Loaded = true;
-        // Keep the uploaded R35 visible in both chase and driver views.
+        // Keep the uploaded R35 as the player car. Show its exterior in chase
+        // view and the attached driver cockpit in first-person.
         this.cockpit.group.visible = this.cameraMode === 'cockpit';
-        this.r35Model.visible = true;
+        this.r35Model.visible = this.cameraMode === 'chase';
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
           scale,
@@ -1214,15 +1217,12 @@ export class MiasmaGameEngine {
     const sz = (Math.random() - 0.5) * 0.04 * shakeAmt;
 
     const isChase = this.cameraMode === 'chase';
-    // One R35 player rig drives both cameras. The supplied GLB has no cabin
-    // meshes, so use its original exterior in chase view and the live cockpit
-    // assembly for the interior camera instead of placing the camera inside opaque body panels.
-    // Same uploaded R35 exterior in both modes; live controls only fill the
-    // driver-facing interior because the supplied GLB has no cabin geometry.
-    // The uploaded R35 GLB contains the real cabin/interior. Never overlay the legacy procedural cockpit.
-    this.cockpit.group.visible = this.cameraMode === 'cockpit';
+    // The imported Nissan R35 is the single player vehicle. In chase view,
+    // render its original exterior; in first-person, show the attached live
+    // R35 cockpit rig rather than looking through opaque exterior body panels.
+    this.cockpit.group.visible = !isChase;
     this.playerCar.group.visible = !this.r35Loaded;
-    this.r35Model.visible = this.r35Loaded &&
+    this.r35Model.visible = this.r35Loaded && isChase &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
 
     const aspect = this.mainCamera.aspect || 1.6;
@@ -1244,15 +1244,11 @@ export class MiasmaGameEngine {
       // camera, with a controlled downward pitch so the steering wheel, dashboard and
       // sculpted hood all remain visible instead of looking like a bare road camera.
       // Driver eye point sits just forward of the steering column; keep the windshield aperture dominant.
-      if (this.r35Loaded) {
-        // Left-hand-drive Nissan GT-R R35 driver eye point, inside the imported
-        // cabin geometry (not the old synthetic dashboard). Local -Z is forward.
-        this.mainCamera.position.set(-0.31 + sx * 0.25, 0.94 + sy * 0.25, 0.16);
-        this.mainCamera.rotation.set(this.smoothedPitch - 0.105, -this.smoothedSteer * 0.018, latRoll + sz);
-      } else {
-        this.mainCamera.position.set(sx * 0.55, 0.14 + sy * 0.55, -0.02);
-        this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
-      }
+      // Driver eye point aligned to the R35 cockpit assembly: low enough to
+      // clear the windshield header and far enough back to reveal the wheel,
+      // gloved hands, dashboard and the road through the windshield.
+      this.mainCamera.position.set(-0.025 + sx * 0.55, 0.14 + sy * 0.55, -0.02);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
