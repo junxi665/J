@@ -73,9 +73,9 @@ cube("R35_Center_Tunnel_Carbon_Inlay",(0,0.66,-0.20),(0.28,0.035,1.28),carbon,0.
 cube("R35_Dashboard_Main",(0,0.94,-1.13),(1.78,0.32,0.48),soft,0.13, (math.radians(-4),0,0))
 cube("R35_Dashboard_Carbon_Band",(0,1.105,-1.18),(1.66,0.045,0.39),carbon,0.045)
 cube("R35_Dashboard_Lower",(0,0.72,-0.98),(1.62,0.13,0.38),leather,0.07)
-cube("R35_Glovebox",(0.60,0.83,-0.91),(0.48,0.19,0.36),soft,0.06)
+cube("R35_Glovebox",(0.60,0.80,-1.015),(0.44,0.13,0.12),soft,0.045)
 # Driver instrument binnacle
-cube("R35_Instrument_Cluster_Hood",(-0.36,1.20,-0.87),(0.70,0.25,0.40),black,0.09)
+cube("R35_Instrument_Cluster_Hood",(-0.36,1.18,-0.91),(0.62,0.20,0.30),black,0.075)
 cube("R35_Instrument_LCD",(-0.36,1.205,-0.655),(0.56,0.16,0.018),screen,0.025)
 # Gauge rings and needles, front-facing toward driver (-Z)
 for x,rad in [(-0.53,0.105),(-0.28,0.105)]:
