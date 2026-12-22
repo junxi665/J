@@ -11,12 +11,16 @@ import {
 
 interface ControlSettingsModalProps {
   initialLayout: ControlLayoutMap;
+  frameRate: number;
+  onFrameRateChange: (fps: number) => void;
   onSave: (layout: ControlLayoutMap) => void;
   onClose: () => void;
 }
 
 export function ControlSettingsModal({
   initialLayout,
+  frameRate,
+  onFrameRateChange,
   onSave,
   onClose,
 }: ControlSettingsModalProps) {
@@ -216,6 +220,31 @@ export function ControlSettingsModal({
                 <Check className="h-3.5 w-3.5 shrink-0" />
                 儲存
               </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/10 py-2">
+            <div>
+              <p className="text-xs font-bold tracking-wider text-slate-100">畫面更新率</p>
+              <p className="text-[10px] text-slate-500">較低數值可降低手機負載與發熱</p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {[30, 60, 90, 120].map((fps) => (
+                <button
+                  key={fps}
+                  type="button"
+                  onClick={() => onFrameRateChange(fps)}
+                  aria-pressed={frameRate === fps}
+                  className={`min-w-12 border px-2.5 py-2 text-xs font-mono-num font-bold transition-colors ${
+                    frameRate === fps
+                      ? 'border-amber-400 bg-amber-400 text-[#0a0d12]'
+                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {fps}
+                </button>
+              ))}
+              <span className="text-[10px] text-slate-500">FPS</span>
             </div>
           </div>
 
