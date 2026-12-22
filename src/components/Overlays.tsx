@@ -7,7 +7,6 @@ interface OverlaysProps {
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onStart: () => void;
-  onOpenSettings: () => void;
   onOpenControls:()=>void;
   onResume: () => void;
   onRestart: () => void;
@@ -26,7 +25,6 @@ export function Overlays({
   isFullscreen,
   onToggleFullscreen,
   onStart,
-  onOpenSettings,
   onOpenControls,
   onResume,
   onRestart,
@@ -110,14 +108,14 @@ export function Overlays({
             <button
               type="button"
               data-settings="true"
-              onClick={onOpenSettings}
+              onClick={onOpenControls}
               className="flex h-[50px] w-[220px] cursor-pointer items-center justify-center gap-2 border border-white/22 bg-[#12161d]/95 px-6 font-display text-sm font-bold italic tracking-[0.18em] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_rgba(0,0,0,0.72)] transition-colors hover:border-amber-400/70 hover:bg-[#1a202b] hover:text-white sm:h-[58px] sm:w-[196px]"
               style={{
                 clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)',
               }}
             >
               <SlidersHorizontal className="h-4 w-4 text-amber-400" />
-              <span>遊戲設定</span>
+              <span>按鍵設定</span>
             </button>
           </div>
         </footer>
@@ -148,13 +146,12 @@ export function Overlays({
             </button>
             <button
               type="button"
-              onClick={onOpenSettings}
+              onClick={onOpenControls}
               className="flex cursor-pointer items-center justify-center gap-1.5 border border-white/18 bg-white/5 px-5 py-2.5 text-sm font-medium text-slate-100 hover:bg-white/10"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
-              遊戲設定
+              按鍵設定
             </button>
-            <button type="button" onClick={onOpenControls} className="border border-white/18 bg-white/5 px-5 py-2.5 text-sm text-slate-100">自訂觸控按鍵</button>
             <button
               type="button"
               onClick={onRestart}
