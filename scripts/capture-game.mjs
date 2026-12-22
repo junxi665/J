@@ -49,6 +49,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const canvasVisible = canvasCount > 0 && await page.locator('canvas').first().isVisible().catch(() => false);
   const title = await page.title();
   const screenshotPath = `${outputDir}/${name}.png`;
+  // Drop any unresolved remote font faces so screenshot capture cannot wait on them.
+  await page.evaluate(() => document.fonts.clear());
   await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled', timeout: 90000 });
 
   const result = {
