@@ -259,6 +259,60 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     group.add(bezel);
   }
 
+  // Passenger-side center switch bank: carbon-fiber panel, toggle switches,
+  // rotary controls and a guarded red safety lever like a real GT cockpit.
+  const consolePanel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.64, 0.19, 0.035),
+    new THREE.MeshStandardMaterial({ map: textures.carbonWeaveMap, color: 0x252b34, roughness: 0.38, metalness: 0.62 })
+  );
+  consolePanel.position.set(0.72, -0.535, -0.785);
+  group.add(consolePanel);
+  for (let i = 0; i < 5; i++) {
+    const x = 0.48 + i * 0.105;
+    const toggleBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.052, 0.052, 0.018),
+      cabinTrimMat
+    );
+    toggleBase.position.set(x, -0.515, -0.758);
+    const toggle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 0.034, 0.012),
+      brushedAlumMat
+    );
+    toggle.position.set(x, -0.498, -0.744);
+    toggle.rotation.z = i % 2 === 0 ? -0.28 : 0.28;
+    group.add(toggleBase, toggle);
+  }
+  for (const [x, color] of [[0.53, 0x16c7df], [0.68, 0x20c879], [0.83, 0xf59e0b]] as Array<[number, number]>) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.006, 8, 18), brushedAlumMat);
+    ring.position.set(x, -0.585, -0.755);
+    const core = new THREE.Mesh(
+      new THREE.CircleGeometry(0.018, 16),
+      new THREE.MeshBasicMaterial({ color })
+    );
+    core.position.set(x, -0.585, -0.748);
+    group.add(ring, core);
+  }
+  const safetyBase = new THREE.Mesh(
+    new THREE.BoxGeometry(0.075, 0.075, 0.024),
+    new THREE.MeshStandardMaterial({ color: 0x2a1012, roughness: 0.58, metalness: 0.35 })
+  );
+  safetyBase.position.set(1.02, -0.55, -0.75);
+  const safetyLever = new THREE.Mesh(
+    new THREE.BoxGeometry(0.025, 0.12, 0.028),
+    new THREE.MeshStandardMaterial({ color: 0xb3262d, roughness: 0.42, metalness: 0.32 })
+  );
+  safetyLever.position.set(1.02, -0.505, -0.73);
+  safetyLever.rotation.z = -0.12;
+  group.add(safetyBase, safetyLever);
+
+  // Fine stitched seam running across the upper leather dashboard.
+  const dashStitch = new THREE.Mesh(
+    new THREE.BoxGeometry(2.25, 0.004, 0.006),
+    new THREE.MeshBasicMaterial({ color: 0x6c7077 })
+  );
+  dashStitch.position.set(0, -0.405, -0.535);
+  group.add(dashStitch);
+
   // Subtle hardware warning indicator micro-LEDs
   const ledColors = [0xef4444, 0xf59e0b, 0x10b981];
   ledColors.forEach((hex, idx) => {
