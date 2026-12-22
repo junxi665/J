@@ -1207,16 +1207,18 @@ export class MiasmaGameEngine {
           rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
           this.r35Model.add(rearGlow);
         }
-        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.08;
-        // Two larger, distinct jets aligned with the R35's twin rear exhaust outlets.
-        const coneGeo = new THREE.ConeGeometry(0.17, 0.92, 16);
+        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.12;
+        // Twin exhaust outlets sit low on the rear valance. Keep each flame
+        // just outside the bumper so the camera sees two distinct jets.
+        const exhaustOutletY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.105;
+        const coneGeo = new THREE.ConeGeometry(0.105, 0.58, 16);
         coneGeo.rotateX(Math.PI / 2);
-        const coreGeo = new THREE.ConeGeometry(0.085, 0.66, 14);
+        const coreGeo = new THREE.ConeGeometry(0.055, 0.42, 14);
         coreGeo.rotateX(Math.PI / 2);
         for (const x of [-exhaustX, exhaustX]) {
           const flame = new THREE.Group();
           flame.name = 'R35_Exhaust_Flame';
-          flame.position.set(x, exhaustY, rearZ + 0.55);
+          flame.position.set(x, exhaustOutletY, rearZ + 0.10);
           flame.visible = false;
           const outer = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
             color: 0xff4b0b, transparent: true, opacity: 0.98,
@@ -1226,21 +1228,21 @@ export class MiasmaGameEngine {
             color: 0xffdf8a, transparent: true, opacity: 1,
             blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
           }));
-          outer.position.z = 0.50;
-          inner.position.z = 0.40;
+          outer.position.z = 0.16;
+          inner.position.z = 0.13;
           // Camera-facing flame silhouettes guarantee a clearly readable jet
           // from the rear chase view even when the low-poly exhaust tubes occlude.
           const outerShape = new THREE.Shape();
           outerShape.moveTo(-0.085, 0.0);
-          outerShape.quadraticCurveTo(-0.10, 0.15, -0.045, 0.27);
-          outerShape.lineTo(0, 0.48);
-          outerShape.lineTo(0.045, 0.27);
-          outerShape.quadraticCurveTo(0.10, 0.15, 0.085, 0.0);
+          outerShape.quadraticCurveTo(-0.13, 0.18, -0.055, 0.34);
+          outerShape.lineTo(0, 0.62);
+          outerShape.lineTo(0.055, 0.34);
+          outerShape.quadraticCurveTo(0.13, 0.18, 0.085, 0.0);
           outerShape.closePath();
           const innerShape = new THREE.Shape();
           innerShape.moveTo(-0.04, 0.0);
-          innerShape.quadraticCurveTo(-0.05, 0.12, 0, 0.34);
-          innerShape.quadraticCurveTo(0.05, 0.12, 0.04, 0.0);
+          innerShape.quadraticCurveTo(-0.065, 0.15, 0, 0.44);
+          innerShape.quadraticCurveTo(0.065, 0.15, 0.04, 0.0);
           innerShape.closePath();
           const outerSilhouette = new THREE.Mesh(
             new THREE.ShapeGeometry(outerShape),
@@ -1258,10 +1260,10 @@ export class MiasmaGameEngine {
               depthTest: false, side: THREE.DoubleSide, toneMapped: false,
             })
           );
-          outerSilhouette.position.z = 0.06;
-          outerSilhouette.rotation.z = Math.PI;
-          innerSilhouette.position.z = 0.075;
-          innerSilhouette.rotation.z = Math.PI;
+          outerSilhouette.position.z = 0.18;
+          outerSilhouette.rotation.z = 0;
+          innerSilhouette.position.z = 0.195;
+          innerSilhouette.rotation.z = 0;
           outerSilhouette.renderOrder = 999;
           innerSilhouette.renderOrder = 1000;
           flame.add(outer, inner, outerSilhouette, innerSilhouette);
