@@ -2442,7 +2442,7 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   const edgeLineGeo = new THREE.BoxGeometry(0.16, 0.018, TRACK_LENGTH / 640 + 0.35);
   const edgeLineMat = new THREE.MeshStandardMaterial({ color: 0xe6e8e9, roughness: 0.72, metalness: 0.0 });
   const edgeLines = new THREE.InstancedMesh(edgeLineGeo, edgeLineMat, 1280);
-  const dashCount = 360;
+  const dashCount = 440;
   const dashGeo = new THREE.BoxGeometry(0.12, 0.022, 5.2);
   const dashMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e7, roughness: 0.68, metalness: 0.0 });
   const laneDashes = new THREE.InstancedMesh(dashGeo, dashMat, dashCount * 2);
