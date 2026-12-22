@@ -1216,7 +1216,7 @@ export class MiasmaGameEngine {
         for (const x of [-exhaustX, exhaustX]) {
           const flame = new THREE.Group();
           flame.name = 'R35_Exhaust_Flame';
-          flame.position.set(x, exhaustY, rearZ + 0.18);
+          flame.position.set(x, exhaustY, rearZ + 0.55);
           flame.visible = false;
           const outer = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
             color: 0xff4b0b, transparent: true, opacity: 0.98,
