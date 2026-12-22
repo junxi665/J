@@ -1044,7 +1044,9 @@ export function buildPlayerGtCar(textures: ProceduralTexturePack): PlayerCarRig 
   const bodyMesh = new THREE.Mesh(buildLoftedBodyGeo(stations), carbonBodyMat);
   group.add(bodyMesh);
 
-  const canopyGlass = new THREE.Mesh(buildLoftedCanopyGlassGeo(stations), glassMat);
+  const rivalGlassMat = glassMat.clone();
+  rivalGlassMat.depthTest = false;
+  const canopyGlass = new THREE.Mesh(buildLoftedCanopyGlassGeo(stations), rivalGlassMat);
   group.add(canopyGlass);
 
   // Front Panamericana-style vertical grille recess + carbon front splitter + dive canards + wing mirrors
@@ -1389,6 +1391,9 @@ export function buildRivalCar(
     clearcoatRoughness: 0.11,
     envMapIntensity: 1.6,
     side: THREE.DoubleSide,
+    depthTest: false,
+    depthWrite: true,
+    toneMapped: false,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0x13171d,
