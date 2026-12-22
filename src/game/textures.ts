@@ -5,6 +5,7 @@ import tokyoFacadeUrl from '../assets/images/tokyo_tower_facade_1797859458031.jp
 import tokyoShibuyaFacadeUrl from '../assets/images/tokyo_shibuya_facade_1797860338011.jpg';
 import tokyoMinatoFacadeUrl from '../assets/images/tokyo_minato_facade_1797860338249.jpg';
 import tokyoNightSkyUrl from '../assets/images/tokyo_night_sky_dome_1797860338351.jpg';
+import monsterHeadPortraitUrl from '../assets/images/monster_head_portrait.jpg';
 
 export interface ProceduralTexturePack {
   roadMap: THREE.CanvasTexture;
@@ -768,18 +769,13 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     img.onload = () => {
       const iw = img.naturalWidth || img.width;
       const ih = img.naturalHeight || img.height;
-      // Tightly crop the face & hat/hair region (900x2030 photo -> head around x:6.8%-31%, y:19.2%-36%)
-      const sx = Math.round(iw * 0.068);
-      const sy = Math.round(ih * 0.192);
-      const sw = Math.round(iw * 0.242);
-      const sh = Math.round(ih * 0.168);
-
+      // The user-provided portrait is pre-cropped to the head; keep the skull body model unchanged.
       mhctx.clearRect(0, 0, 256, 320);
       mhctx.save();
       mhctx.beginPath();
       mhctx.ellipse(128, 160, 114, 148, 0, 0, Math.PI * 2);
       mhctx.clip();
-      mhctx.drawImage(img, sx, sy, sw, sh, 8, 8, 240, 304);
+      mhctx.drawImage(img, 0, 0, iw, ih, 8, 8, 240, 304);
       // Subtle eerie edge vignette so the photo sits naturally inside the midnight horror scene
       const vig = mhctx.createRadialGradient(128, 155, 65, 128, 160, 152);
       vig.addColorStop(0, 'rgba(0,0,0,0)');
@@ -790,7 +786,17 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
       mhctx.restore();
       monsterHeadMap.needsUpdate = true;
     };
-    // No external photo asset is required; retain the procedural fallback texture.
+    img.onerror = () => {
+      // Keep the procedural canvas fallback if the bundled local portrait cannot be decoded.
+      mhctx.clearRect(0, 0, 256, 320);
+      const fallback = mhctx.createLinearGradient(0, 0, 0, 320);
+      fallback.addColorStop(0, '#30272a');
+      fallback.addColorStop(1, '#100d10');
+      mhctx.fillStyle = fallback;
+      mhctx.fillRect(0, 0, 256, 320);
+      monsterHeadMap.needsUpdate = true;
+    };
+    img.src = monsterHeadPortraitUrl;
   }
 
   // 23. Glossy metallic blue NOS Nitrous Oxide bottle wrap label
