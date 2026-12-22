@@ -180,6 +180,7 @@ export interface GameState {
   outcome: GameOutcome;
   elapsedTime: number;
   raceTime: number;
+  raceStarted: boolean;
   hitstopTimer: number;
   totalLaps: number;
   lap: number;
