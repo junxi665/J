@@ -25,7 +25,6 @@ export type TouchControlKey = 'throttle' | 'brake' | 'left' | 'right' | 'nitro' 
 interface GameHudProps {
   hud: HudSnapshot;
   cameraMode: CameraViewMode;
-  mirrorRef: React.RefObject<HTMLDivElement | null>;
   controlLayout: ControlLayoutMap;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
@@ -39,7 +38,6 @@ interface GameHudProps {
   onPulse: () => void;
   onSideswipe: (dir: -1 | 1) => void;
   onTouchControl: (key: TouchControlKey, active: boolean) => void;
-  pureView: boolean;
 }
 
 function formatTime(sec: number): string {
@@ -54,7 +52,6 @@ function formatTime(sec: number): string {
 export function GameHud({
   hud,
   cameraMode,
-  mirrorRef,
   controlLayout,
   isFullscreen,
   onToggleFullscreen,
@@ -68,7 +65,6 @@ export function GameHud({
   onPulse,
   onSideswipe,
   onTouchControl,
-  pureView,
 }: GameHudProps) {
   const [pressed, setPressed] = useState<Partial<Record<TouchControlKey, boolean>>>({});
   const { isMobileTouch } = useIsTouchMobile();
@@ -103,7 +99,7 @@ export function GameHud({
     return { d, toSvg };
   }, []);
 
-  if (pureView || (hud.phase !== 'playing' && hud.phase !== 'paused')) {
+  if (hud.phase !== 'playing' && hud.phase !== 'paused') {
     return null;
   }
 
