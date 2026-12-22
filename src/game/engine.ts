@@ -1694,6 +1694,16 @@ export class MiasmaGameEngine {
     for (const r of this.state.rivals) {
       const rig = this.rivalRigs.get(r.id);
       if (!rig) continue;
+      // Chase view needs the bright rival body to remain legible at mobile scale;
+      // cockpit view restores normal depth testing so nearby cars never paint over the windshield.
+      for (const body of rig.hitMeshes) {
+        const material = body.material as THREE.Material;
+        const depthTest = this.cameraMode !== 'chase';
+        if (material.depthTest !== depthTest) {
+          material.depthTest = depthTest;
+          material.needsUpdate = true;
+        }
+      }
       rig.group.visible = r.alive;
       if (!r.alive) continue;
       const rw = trackToWorld(r.s, r.d, 0.02);
