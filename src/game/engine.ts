@@ -1176,7 +1176,7 @@ export class MiasmaGameEngine {
         // Exhaust flames must be attached to the visible imported R35, not the
         // hidden placeholder car rig. Use the measured rear bumper bounds.
         const finalBounds = new THREE.Box3().setFromObject(model);
-        const rearZ = finalBounds.max.z + 0.035;
+        const rearZ = finalBounds.min.z - 0.035;
         const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.17;
         const rearWidth = finalBounds.max.x - finalBounds.min.x;
         const rearLampY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.34;
@@ -1197,14 +1197,14 @@ export class MiasmaGameEngine {
         });
         for (const side of [-1, 1]) {
           const rearGlow = new THREE.PointLight(0xff1826, 2.6, 4.2, 2);
-          rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
+          rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ - 0.16);
           this.r35Model.add(rearGlow);
         }
         const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.28;
         const coneGeo = new THREE.ConeGeometry(0.115, 0.62, 12);
-        coneGeo.rotateX(Math.PI / 2);
+        coneGeo.rotateX(-Math.PI / 2);
         const coreGeo = new THREE.ConeGeometry(0.062, 0.44, 10);
-        coreGeo.rotateX(Math.PI / 2);
+        coreGeo.rotateX(-Math.PI / 2);
         for (const x of [-exhaustX, -exhaustX * 0.72, exhaustX * 0.72, exhaustX]) {
           const flame = new THREE.Group();
           flame.name = 'R35_Exhaust_Flame';
@@ -1218,8 +1218,8 @@ export class MiasmaGameEngine {
             color: 0xffdf8a, transparent: true, opacity: 0.96,
             blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
           }));
-          outer.position.z = 0.29;
-          inner.position.z = 0.23;
+          outer.position.z = -0.29;
+          inner.position.z = -0.23;
           flame.add(outer, inner);
           this.r35Model.add(flame);
           this.r35ExhaustFlames.push(flame);
