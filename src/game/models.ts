@@ -206,7 +206,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     new THREE.BoxGeometry(0.64, 0.31, 0.085),
     new THREE.MeshStandardMaterial({ color: 0x070a0f, roughness: 0.48, metalness: 0.34 })
   );
-  clusterHousing.position.set(0, -0.27, -0.91);
+  clusterHousing.position.set(0, -0.12, -0.91);
   group.add(clusterHousing);
   const displayCanvas = document.createElement('canvas');
   displayCanvas.width = 768;
@@ -279,7 +279,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     new THREE.PlaneGeometry(0.60, 0.27),
     new THREE.MeshBasicMaterial({ map: displayTexture, toneMapped: false })
   );
-  displayScreen.position.set(0, -0.27, -0.862);
+  displayScreen.position.set(0, -0.12, -0.862);
   group.add(displayScreen);
 
   // Lower windshield black vent cowl grille strip
@@ -487,7 +487,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   // 4. Centered flat-bottom D-shaped sport steering wheel with aluminum Y-spokes & red 12-o'clock marker
   const steeringWheel = new THREE.Group();
   steeringWheel.position.set(0, -0.055, -0.22);
-  steeringWheel.scale.setScalar(1.15);
+  steeringWheel.scale.setScalar(0.95);
   steeringWheel.rotation.x = -0.32;
   const rimShape = new THREE.Shape();
   rimShape.moveTo(-0.176, -0.095);
