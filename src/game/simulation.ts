@@ -41,11 +41,12 @@ const RIVAL_ROSTER: Array<{
   startS: number;
   startD: number;
 }> = [
-  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0x3a2420, accentColor: 0xdc2626, startS: 20, startD: -3.2 },
-  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x1e242a, accentColor: 0xb91c1c, startS: 44, startD: 2.8 },
-  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x2f332c, accentColor: 0xf59e0b, startS: 72, startD: -1.4 },
-  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0x452b22, accentColor: 0xef4444, startS: 96, startD: 3.1 },
-  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x282b33, accentColor: 0xd97706, startS: 120, startD: -2.6 },
+  // Compact three-lane rolling grid placed inside the driver's forward view.
+  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0x3a2420, accentColor: 0xdc2626, startS: 10, startD: -4.6 },
+  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x1e242a, accentColor: 0xb91c1c, startS: 10, startD: 0 },
+  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x2f332c, accentColor: 0xf59e0b, startS: 10, startD: 4.6 },
+  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0x452b22, accentColor: 0xef4444, startS: 20, startD: -2.3 },
+  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x282b33, accentColor: 0xd97706, startS: 20, startD: 2.3 },
 ];
 
 export function createEmptyInput(): InputState {
@@ -140,6 +141,7 @@ export function createInitialState(phase: GameState['phase'] = 'title'): GameSta
     resetTimer: 0,
     respawnShieldTimer: 0,
     stuckWallTimer: 0,
+    collisionCooldown: 0,
   };
 
   const rivals: VehicleState[] = RIVAL_ROSTER.map((spec) => ({
@@ -152,7 +154,7 @@ export function createInitialState(phase: GameState['phase'] = 'title'): GameSta
     s: spec.startS,
     d: spec.startD,
     yawOffset: 0,
-    speed: 28,
+    speed: 0,
     lateralVel: 0,
     steerAngle: 0,
     hp: spec.aiRole === 'rammer' ? 110 : spec.aiRole === 'blocker' ? 95 : 85,
@@ -165,10 +167,11 @@ export function createInitialState(phase: GameState['phase'] = 'title'): GameSta
     sideswipeCooldown: 0,
     telegraphTimer: 0,
     targetLane: spec.startD,
-    laneTimer: 1.5,
+    laneTimer: 7,
     resetTimer: 0,
     respawnShieldTimer: 0,
     stuckWallTimer: 0,
+    collisionCooldown: 0,
   }));
 
   return {
@@ -635,6 +638,7 @@ export function stepSimulation(
 
   const p = state.player;
   p.sideswipeCooldown = Math.max(0, p.sideswipeCooldown - dt);
+  p.collisionCooldown = Math.max(0, p.collisionCooldown - dt);
   p.sideswipeTimer = Math.max(0, p.sideswipeTimer - dt);
   p.hitFlash = Math.max(0, p.hitFlash - dt);
   p.respawnShieldTimer = Math.max(0, p.respawnShieldTimer - dt);
@@ -826,7 +830,7 @@ export function stepSimulation(
 
     if (r.aiRole === 'rammer') {
       // Stalks player's lane when close, telegraphs then lunges laterally!
-      if (Math.abs(gapToPlayer) < 16) {
+      if (Math.abs(gapToPlayer) < 16 && state.raceTime > 6) {
         r.targetLane = p.d;
         if (Math.abs(gapToPlayer) < 7.5 && r.sideswipeCooldown <= 0 && r.telegraphTimer <= 0) {
           r.telegraphTimer = 0.48;
@@ -911,14 +915,20 @@ export function stepSimulation(
         r.s += 1.4;
         p.speed = Math.max(12, p.speed - rel * 0.32);
         damageRival(state, r, 14 + rel * 0.7, pushDir, emit);
-        applyPlayerDamage(state, Math.min(8, 2 + rel * 0.14), emit);
+        if (p.collisionCooldown <= 0) {
+          applyPlayerDamage(state, Math.min(8, 2 + rel * 0.14), emit);
+          p.collisionCooldown = 0.7;
+        }
         emit({ type: 'collision_heavy', intensity: 0.7 });
       } else {
         // Mutual horror scrape / rival ram!
         r.lateralVel += pushDir * 7.5;
         p.lateralVel -= pushDir * 7.2;
         const dmg = r.sideswipeTimer > 0 ? 15 : 6;
-        applyPlayerDamage(state, dmg, emit);
+        if (p.collisionCooldown <= 0) {
+          applyPlayerDamage(state, dmg, emit);
+          p.collisionCooldown = 0.7;
+        }
         damageRival(state, r, 8, pushDir, emit);
         emit({ type: 'collision_scrape', intensity: 0.8 });
       }
