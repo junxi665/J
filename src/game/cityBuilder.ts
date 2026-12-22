@@ -117,8 +117,7 @@ export function buildModularTokyoSkyline(
   const specs = generateModularSkylineData(minTrackDist);
   const cityGroup = new THREE.Group();
 
-  const facadeMaps = [textures.cityFacadeMap, textures.cityFacadeMapB, textures.cityFacadeMapC];
-  const facadeTints = [0xcbd8e8, 0xbad6f5, 0xf5d6b0];
+  const facadeTints = [0x647386, 0x52677d, 0x887b69];
 
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   boxGeo.translate(0, 0.5, 0);
@@ -136,6 +135,9 @@ export function buildModularTokyoSkyline(
   const trimMatrices: THREE.Matrix4[] = [];
   const spireMatrices: THREE.Matrix4[] = [];
   const beaconMatrices: THREE.Matrix4[] = [];
+  const windowFrameMatrices: THREE.Matrix4[] = [];
+  const windowGlassMatrices: THREE.Matrix4[] = [];
+  const windowGlassColors: number[] = [];
 
   const dummy = new THREE.Object3D();
   const pushBox = (
@@ -218,19 +220,47 @@ export function buildModularTokyoSkyline(
       dummy.updateMatrix();
       beaconMatrices.push(dummy.matrix.clone());
     }
+
+    // Add true 3D recessed window modules to the visible street-facing façades.
+    // These are individual meshes in one instanced batch, not a flat building photo.
+    const floors = Math.max(4, Math.min(24, Math.floor(b.h / 4.2)));
+    const frontColumns = Math.max(3, Math.min(9, Math.floor(b.w / 2.7)));
+    const sideColumns = Math.max(3, Math.min(8, Math.floor(b.d / 2.7)));
+    const cos = Math.cos(b.yaw);
+    const sin = Math.sin(b.yaw);
+    const addWindow = (localX: number, localZ: number, angle: number, floor: number, col: number) => {
+      const wx = b.x + cos * localX + sin * localZ;
+      const wz = b.z - sin * localX + cos * localZ;
+      const wy = b.y + 2.05 + floor * 3.85;
+      dummy.position.set(wx, wy, wz);
+      dummy.rotation.set(0, angle, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      windowFrameMatrices.push(dummy.matrix.clone());
+      dummy.position.set(wx, wy, wz + 0.025);
+      dummy.scale.set(0.72, 1.12, 1);
+      dummy.updateMatrix();
+      windowGlassMatrices.push(dummy.matrix.clone());
+      windowGlassColors.push((floor * 13 + col * 7 + Math.round(b.x)) % 6 === 0 ? 0xf5c77a : 0x527a9c);
+    };
+    for (let floor = 0; floor < floors; floor++) {
+      for (let col = 0; col < frontColumns; col++) {
+        const lx = -b.w * 0.42 + (col / Math.max(1, frontColumns - 1)) * b.w * 0.84;
+        addWindow(lx, b.d * 0.5 + 0.06, b.yaw, floor, col);
+      }
+      for (let col = 0; col < sideColumns; col++) {
+        const lz = -b.d * 0.42 + (col / Math.max(1, sideColumns - 1)) * b.d * 0.84;
+        addWindow(b.w * 0.5 + 0.06, lz, b.yaw + Math.PI / 2, floor, col + frontColumns);
+      }
+    }
   }
 
   const colorTmp = new THREE.Color();
   for (let f = 0; f < 3; f++) {
-    const fMap = facadeMaps[f];
     const mat = new THREE.MeshStandardMaterial({
-      map: fMap,
-      emissiveMap: fMap,
-      emissive: new THREE.Color(facadeTints[f]),
-      emissiveIntensity: f === 1 ? 0.6 : 0.52,
-      color: 0x161f2c,
-      roughness: 0.26,
-      metalness: 0.68,
+      color: facadeTints[f],
+      roughness: 0.78,
+      metalness: 0.12,
     });
 
     if (boxBuckets[f].length > 0) {
@@ -292,6 +322,32 @@ export function buildModularTokyoSkyline(
     beaconMatrices.forEach((m, idx) => beaconMesh.setMatrixAt(idx, m));
     beaconMesh.computeBoundingSphere();
     cityGroup.add(beaconMesh);
+  }
+
+  if (windowFrameMatrices.length > 0) {
+    const frameGeo = new THREE.BoxGeometry(1.0, 1.45, 0.12);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x17212c, roughness: 0.68, metalness: 0.28 });
+    const frames = new THREE.InstancedMesh(frameGeo, frameMat, windowFrameMatrices.length);
+    windowFrameMatrices.forEach((m, idx) => frames.setMatrixAt(idx, m));
+    frames.computeBoundingSphere();
+    cityGroup.add(frames);
+
+    const glassGeo = new THREE.BoxGeometry(0.72, 1.12, 0.045);
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x8fb3cf,
+      emissive: 0x42617c,
+      emissiveIntensity: 0.28,
+      roughness: 0.22,
+      metalness: 0.36,
+    });
+    const glass = new THREE.InstancedMesh(glassGeo, glassMat, windowGlassMatrices.length);
+    windowGlassMatrices.forEach((m, idx) => {
+      glass.setMatrixAt(idx, m);
+      const color = new THREE.Color(windowGlassColors[idx]);
+      glass.setColorAt(idx, color);
+    });
+    glass.computeBoundingSphere();
+    cityGroup.add(frames, glass);
   }
 
   return cityGroup;
