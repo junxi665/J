@@ -1,9 +1,4 @@
 import * as THREE from 'three';
-import tokyoPanoramaUrl from '../assets/images/tokyo_night_panorama_1797859456477.jpg';
-import tokyoShinjukuPanoramaUrl from '../assets/images/tokyo_shinjuku_panorama_1797860335982.jpg';
-import tokyoFacadeUrl from '../assets/images/tokyo_tower_facade_1797859458031.jpg';
-import tokyoShibuyaFacadeUrl from '../assets/images/tokyo_shibuya_facade_1797860338011.jpg';
-import tokyoMinatoFacadeUrl from '../assets/images/tokyo_minato_facade_1797860338249.jpg';
 import tokyoNightSkyUrl from '../assets/images/tokyo_night_sky_dome_1797860338351.jpg';
 import monsterHeadPortraitUrl from '../assets/images/monster_head_portrait.jpg';
 
@@ -39,10 +34,6 @@ export interface ProceduralTexturePack {
   lampPoolMap: THREE.CanvasTexture;
   lampStreakMap: THREE.CanvasTexture;
   exhaustFlameMap: THREE.CanvasTexture;
-  cityFacadeMap: THREE.CanvasTexture;
-  cityFacadeMapB: THREE.CanvasTexture;
-  cityFacadeMapC: THREE.CanvasTexture;
-  tokyoSkylineMap: THREE.CanvasTexture;
   rainSplashMap: THREE.CanvasTexture;
   cloudLayerMap: THREE.CanvasTexture;
   tireMarkMap: THREE.CanvasTexture;
@@ -846,158 +837,6 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const exhaustFlameMap = new THREE.CanvasTexture(efc);
   exhaustFlameMap.colorSpace = THREE.SRGBColorSpace;
 
-  const makeFacadeTexture = (url: string, fallbackHue: string): THREE.CanvasTexture => {
-    const [cfc, cfctx] = makeCanvas(512, 1024);
-    cfctx.fillStyle = fallbackHue;
-    cfctx.fillRect(0, 0, 512, 1024);
-    const cols = 16;
-    const rows = 44;
-    const cellW = 512 / cols;
-    const cellH = 1024 / rows;
-    for (let r = 0; r < rows; r++) {
-      const isMechFloor = r % 11 === 0 && r > 0;
-      const bandLitProb = isMechFloor ? 0.04 : 0.28 + rand() * 0.28;
-      const bandTint = rand();
-      for (let c = 0; c < cols; c++) {
-        const lit = rand() < bandLitProb;
-        const wx = c * cellW + 4;
-        const wy = r * cellH + 5;
-        const ww = cellW - 8;
-        const wh = cellH - 9;
-        if (lit) {
-          const bright = 0.55 + rand() * 0.45;
-          if (bandTint < 0.45) {
-            cfctx.fillStyle = `rgba(255, 224, 168, ${bright.toFixed(2)})`;
-          } else if (bandTint < 0.82) {
-            cfctx.fillStyle = `rgba(195, 228, 255, ${bright.toFixed(2)})`;
-          } else {
-            cfctx.fillStyle = `rgba(255, 178, 128, ${(bright * 0.85).toFixed(2)})`;
-          }
-          cfctx.fillRect(wx, wy, ww, wh);
-        } else {
-          const dark = 12 + Math.floor(rand() * 14);
-          cfctx.fillStyle = `rgb(${dark},${dark + 6},${dark + 14})`;
-          cfctx.fillRect(wx, wy, ww, wh);
-        }
-      }
-      cfctx.fillStyle = '#070b11';
-      cfctx.fillRect(0, r * cellH, 512, 4);
-    }
-    const tex = new THREE.CanvasTexture(cfc);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.anisotropy = maxAnisotropy;
-
-    if (typeof Image !== 'undefined') {
-      const facadeImg = new Image();
-      facadeImg.crossOrigin = 'anonymous';
-      facadeImg.onload = () => {
-        cfctx.clearRect(0, 0, 512, 1024);
-        cfctx.drawImage(facadeImg, 0, 0, 512, 1024);
-        const edgeGrad = cfctx.createLinearGradient(0, 0, 512, 0);
-        edgeGrad.addColorStop(0, 'rgba(6, 10, 16, 0.48)');
-        edgeGrad.addColorStop(0.08, 'rgba(6, 10, 16, 0)');
-        edgeGrad.addColorStop(0.92, 'rgba(6, 10, 16, 0)');
-        edgeGrad.addColorStop(1, 'rgba(6, 10, 16, 0.48)');
-        cfctx.fillStyle = edgeGrad;
-        cfctx.fillRect(0, 0, 512, 1024);
-        tex.needsUpdate = true;
-      };
-      facadeImg.src = url;
-    }
-    return tex;
-  };
-
-  // 27. Three distinct photorealistic Tokyo skyscraper facade photo textures (Commercial, Shibuya Glass, Minato Residential)
-  const cityFacadeMap = makeFacadeTexture(tokyoFacadeUrl, '#090e16');
-  const cityFacadeMapB = makeFacadeTexture(tokyoShibuyaFacadeUrl, '#08101c');
-  const cityFacadeMapC = makeFacadeTexture(tokyoMinatoFacadeUrl, '#0d1016');
-
-  // 28. Real 4-Panel 360-degree Seamless Tokyo Panorama (Tokyo Tower & Rainbow Bridge + Shinjuku Twin Towers & Cocoon)
-  const [tkc, tkctx] = makeCanvas(4096, 768);
-  const tkBg = tkctx.createLinearGradient(0, 0, 0, 768);
-  tkBg.addColorStop(0, '#060c16');
-  tkBg.addColorStop(0.58, '#0f1b2d');
-  tkBg.addColorStop(1, '#08101b');
-  tkctx.fillStyle = tkBg;
-  tkctx.fillRect(0, 0, 4096, 768);
-  const tokyoSkylineMap = new THREE.CanvasTexture(tkc);
-  tokyoSkylineMap.colorSpace = THREE.SRGBColorSpace;
-  tokyoSkylineMap.wrapS = THREE.RepeatWrapping;
-  tokyoSkylineMap.wrapT = THREE.ClampToEdgeWrapping;
-  tokyoSkylineMap.anisotropy = maxAnisotropy;
-
-  if (typeof Image !== 'undefined') {
-    let bayImg: HTMLImageElement | null = null;
-    let shinjukuImg: HTMLImageElement | null = null;
-    const tryCompositePanorama = () => {
-      if (!bayImg || !shinjukuImg) return;
-      tkctx.clearRect(0, 0, 4096, 768);
-
-      const drawHalf = (img: HTMLImageElement, destX: number, mirror: boolean) => {
-        const iw = img.naturalWidth || img.width;
-        const ih = img.naturalHeight || img.height;
-        const cropH = Math.round(ih * 0.7);
-        if (mirror) {
-          tkctx.save();
-          tkctx.translate(destX + 1024, 0);
-          tkctx.scale(-1, 1);
-          tkctx.drawImage(img, 0, 0, iw, cropH, 0, 0, 1024, 768);
-          tkctx.restore();
-        } else {
-          tkctx.drawImage(img, 0, 0, iw, cropH, destX, 0, 1024, 768);
-        }
-      };
-
-      // [Bay/Tokyo Tower] -> [Mirrored Bay] -> [Shinjuku Skyscrapers] -> [Mirrored Shinjuku] = Zero visible seam!
-      drawHalf(bayImg, 0, false);
-      drawHalf(bayImg, 1024, true);
-      drawHalf(shinjukuImg, 2048, false);
-      drawHalf(shinjukuImg, 3072, true);
-
-      // Soft edge blending between district transitions
-      for (const seamX of [1024, 2048, 3072]) {
-        const seamFade = tkctx.createLinearGradient(seamX - 80, 0, seamX + 80, 0);
-        seamFade.addColorStop(0, 'rgba(10, 18, 30, 0)');
-        seamFade.addColorStop(0.5, 'rgba(10, 18, 30, 0.35)');
-        seamFade.addColorStop(1, 'rgba(10, 18, 30, 0)');
-        tkctx.fillStyle = seamFade;
-        tkctx.fillRect(seamX - 80, 0, 160, 768);
-      }
-
-      // Feather top 34% completely transparent so storm clouds meet Tokyo rooftops seamlessly
-      tkctx.globalCompositeOperation = 'destination-in';
-      const alphaMask = tkctx.createLinearGradient(0, 0, 0, 768);
-      alphaMask.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
-      alphaMask.addColorStop(0.32, 'rgba(0, 0, 0, 0)');
-      alphaMask.addColorStop(0.56, 'rgba(0, 0, 0, 1)');
-      alphaMask.addColorStop(0.84, 'rgba(0, 0, 0, 1)');
-      alphaMask.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-      tkctx.fillStyle = alphaMask;
-      tkctx.fillRect(0, 0, 4096, 768);
-      tkctx.globalCompositeOperation = 'source-over';
-
-      tokyoSkylineMap.needsUpdate = true;
-    };
-
-    const img1 = new Image();
-    img1.crossOrigin = 'anonymous';
-    img1.onload = () => {
-      bayImg = img1;
-      tryCompositePanorama();
-    };
-    img1.src = tokyoPanoramaUrl;
-
-    const img2 = new Image();
-    img2.crossOrigin = 'anonymous';
-    img2.onload = () => {
-      shinjukuImg = img2;
-      tryCompositePanorama();
-    };
-    img2.src = tokyoShinjukuPanoramaUrl;
-  }
-
   // 29. Crisp isolated raindrop impact mark: bright central pinprick + two fine
   // concentric rings. Each mark expands and fades independently on clean asphalt.
   const [rsc, rsctx] = makeCanvas(128, 128);
@@ -1111,10 +950,6 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     lampPoolMap,
     lampStreakMap,
     exhaustFlameMap,
-    cityFacadeMap,
-    cityFacadeMapB,
-    cityFacadeMapC,
-    tokyoSkylineMap,
     rainSplashMap,
     cloudLayerMap,
     tireMarkMap,
@@ -1151,10 +986,6 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
       lampPoolMap.dispose();
       lampStreakMap.dispose();
       exhaustFlameMap.dispose();
-      cityFacadeMap.dispose();
-      cityFacadeMapB.dispose();
-      cityFacadeMapC.dispose();
-      tokyoSkylineMap.dispose();
       rainSplashMap.dispose();
       cloudLayerMap.dispose();
       tireMarkMap.dispose();
