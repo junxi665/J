@@ -791,6 +791,10 @@ export function stepSimulation(
     }
   }
 
+  // Opponents remain staged on the grid until the player launches.
+  // This keeps the full field visible during the pre-start countdown/ready period.
+  const raceLaunched = input.throttle || input.nitro || p.speed > 1.0;
+
   // Update rivals AI (3 distinct behaviors!)
   let closestBehind = Infinity;
   for (const r of state.rivals) {
@@ -814,6 +818,13 @@ export function stepSimulation(
       continue;
     }
 
+    if (!raceLaunched) {
+      r.speed = 0;
+      r.lateralVel = 0;
+      r.targetLane = r.d;
+      continue;
+    }
+
     const gapToPlayer = p.s - r.s; // positive = player is ahead of rival
     // Mild rubber-banding keeps death race competitive and scary without feeling unfair
     const roleBase = r.aiRole === 'speedster' ? 49.5 : r.aiRole === 'rammer' ? 45.5 : 44.0;
@@ -830,7 +841,7 @@ export function stepSimulation(
 
     if (r.aiRole === 'rammer') {
       // Stalks player's lane when close, telegraphs then lunges laterally!
-      if (Math.abs(gapToPlayer) < 16 && state.raceTime > 6) {
+      if (Math.abs(gapToPlayer) < 16 && p.speed > 15) {
         r.targetLane = p.d;
         if (Math.abs(gapToPlayer) < 7.5 && r.sideswipeCooldown <= 0 && r.telegraphTimer <= 0) {
           r.telegraphTimer = 0.48;
@@ -851,7 +862,7 @@ export function stepSimulation(
       }
     } else if (r.aiRole === 'blocker') {
       // Moves ahead and weaves directly in front of player to block passes
-      if (gapToPlayer < -4 && gapToPlayer > -38 && state.raceTime > 6) {
+      if (gapToPlayer < -4 && gapToPlayer > -38 && p.speed > 15) {
         r.targetLane = p.d + Math.sin(state.elapsedTime * 2.1 + r.s * 0.01) * 1.1;
       } else if (r.laneTimer <= 0) {
         r.targetLane = (rand() * 2 - 1) * (MAX_STEER_OFFSET - 1.0);
