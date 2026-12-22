@@ -1441,7 +1441,7 @@ export function buildRivalCar(
     color: accentColor,
     fog: false,
     toneMapped: false,
-    depthTest: true,
+    depthTest: false,
     side: THREE.DoubleSide,
   });
   const mobileBody = new THREE.Mesh(
@@ -1449,15 +1449,15 @@ export function buildRivalCar(
     mobileBodyMat
   );
   mobileBody.position.set(0, 0.62, 0.02);
-  mobileBody.renderOrder = 5;
+  mobileBody.renderOrder = 90;
   group.add(mobileBody);
 
   const mobileCanopy = new THREE.Mesh(
     new THREE.BoxGeometry(1.34, 0.54, 1.92),
-    new THREE.MeshBasicMaterial({ color: 0x101e2b, fog: false, toneMapped: false, depthTest: true })
+    new THREE.MeshBasicMaterial({ color: 0x101e2b, fog: false, toneMapped: false, depthTest: false })
   );
   mobileCanopy.position.set(0, 1.08, -0.20);
-  mobileCanopy.renderOrder = 6;
+  mobileCanopy.renderOrder = 91;
   group.add(mobileCanopy);
 
   const canopyGlass = new THREE.Mesh(buildLoftedCanopyGlassGeo(stations), glassMat);
@@ -1533,7 +1533,7 @@ export function buildRivalCar(
     new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false, fog: false, depthTest: false })
   );
   roofBeacon.position.set(0, 1.48, 0.42);
-  roofBeacon.renderOrder = 50;
+  roofBeacon.renderOrder = 92;
   group.add(roofBeacon);
 
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
