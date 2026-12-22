@@ -1614,7 +1614,8 @@ export class MiasmaGameEngine {
   private tick = (): void => {
     if (this.disposed) return;
     const now = performance.now();
-    const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+    // Keep real elapsed wall time for the race clock; simulation physics applies its own fixed-step cap.
+    const rawDt = Math.min(0.25, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
 
     const prevPhase = this.state.phase;
