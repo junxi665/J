@@ -1577,14 +1577,15 @@ export class MiasmaGameEngine {
 
     if (!this.hasLoggedRivalGrid) {
       this.hasLoggedRivalGrid = true;
-      console.info('[R35] rival grid debug', this.state.rivals.map((r) => {
+      const gridDebug = this.state.rivals.map((r) => {
         const rig = this.rivalRigs.get(r.id);
         return {
           id: r.id, s: Number(r.s.toFixed(2)), d: Number(r.d.toFixed(2)), alive: r.alive,
           visible: rig?.group.visible,
           position: rig ? [Number(rig.group.position.x.toFixed(2)), Number(rig.group.position.y.toFixed(2)), Number(rig.group.position.z.toFixed(2))] : null,
         };
-      }));
+      });
+      console.info('[R35] rival grid debug ' + JSON.stringify(gridDebug));
     }
 
     if (closestAheadDist < Infinity) {
