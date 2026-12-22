@@ -456,7 +456,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   }
 
   // Compact 5-LED motorsport RPM shift-light bar centered cleanly atop the steering column cowl
-  const rpmBarBase = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.022, 0.042), cabinTrimMat);
+  const rpmBarBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.022, 0.042), cabinTrimMat);
   rpmBarBase.position.set(0, -0.195, -0.76);
   group.add(rpmBarBase);
   const rpmLeds: THREE.Mesh[] = [];
@@ -489,7 +489,26 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   steeringWheel.position.set(0, -0.33, -0.22);
   steeringWheel.scale.setScalar(1.72);
   steeringWheel.rotation.x = -0.32;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.02, 14, 36), leatherMat);
+  const rimShape = new THREE.Shape();
+  rimShape.moveTo(-0.176, -0.095);
+  rimShape.lineTo(-0.176, 0.018);
+  rimShape.bezierCurveTo(-0.176, 0.135, -0.105, 0.19, 0, 0.19);
+  rimShape.bezierCurveTo(0.105, 0.19, 0.176, 0.135, 0.176, 0.018);
+  rimShape.lineTo(0.176, -0.095);
+  rimShape.lineTo(0.105, -0.095);
+  rimShape.lineTo(0.082, -0.145);
+  rimShape.lineTo(-0.082, -0.145);
+  rimShape.lineTo(-0.105, -0.095);
+  rimShape.closePath();
+  const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
+    depth: 0.045,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.01,
+    bevelSegments: 3,
+  });
+  const rim = new THREE.Mesh(rimGeo, leatherMat);
+  rim.position.z = -0.022;
   steeringWheel.add(rim);
 
   // Sculpted thicker side grip bolsters at 9 & 3 o'clock
@@ -560,6 +579,33 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   const emblemRing = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.003, 8, 20), brushedAlumMat);
   emblemRing.position.z = 0.024;
   steeringWheel.add(hub, emblemRing);
+
+  // Carbon-fibre button plate, illuminated thumb buttons and dual rotary encoders.
+  const buttonPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.245, 0.105, 0.018),
+    new THREE.MeshStandardMaterial({ map: textures.carbonWeaveMap, color: 0x333b45, roughness: 0.38, metalness: 0.62 })
+  );
+  buttonPlate.position.set(0, -0.012, 0.024);
+  steeringWheel.add(buttonPlate);
+  const wheelButtonColors = [0xfacc15, 0x38bdf8, 0xef4444, 0x22c55e, 0xf97316, 0xa78bfa];
+  for (let i = 0; i < wheelButtonColors.length; i++) {
+    const side = i < 3 ? -1 : 1;
+    const row = i % 3;
+    const button = new THREE.Mesh(
+      new THREE.CircleGeometry(0.016, 18),
+      new THREE.MeshStandardMaterial({ color: wheelButtonColors[i], roughness: 0.32, metalness: 0.18, emissive: wheelButtonColors[i], emissiveIntensity: 0.12 })
+    );
+    button.position.set(side * (0.055 + row * 0.035), -0.01 - (row % 2) * 0.025, 0.04);
+    steeringWheel.add(button);
+  }
+  for (const side of [-1, 1]) {
+    const encoder = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.022, 20), brushedAlumMat);
+    encoder.rotation.x = Math.PI / 2;
+    encoder.position.set(side * 0.083, -0.095, 0.035);
+    const encoderCap = new THREE.Mesh(new THREE.CircleGeometry(0.018, 18), new THREE.MeshBasicMaterial({ color: side < 0 ? 0x1bc8b1 : 0xef665c }));
+    encoderCap.position.set(side * 0.083, -0.095, 0.049);
+    steeringWheel.add(encoder, encoderCap);
+  }
 
   // Brushed aluminum Y-spokes
   const spokeAngles = [Math.PI, 0, -Math.PI / 2];
