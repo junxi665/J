@@ -15,8 +15,8 @@ function buildClosedTrackPoints(): { points: RawPoint[]; cumLen: number[]; total
   for (let i = 0; i < count; i++) {
     const t = (i / count) * Math.PI * 2;
     // Long sweeping elevated Tokyo expressway loop (~2900m perimeter) with flowing S-bends and gentle elevation
-    const radiusX = 430 + 68 * Math.sin(t * 2 + 0.4) + 34 * Math.cos(t * 3 - 0.5);
-    const radiusZ = 390 + 60 * Math.cos(t * 2 - 0.6) - 42 * Math.sin(t * 4);
+    const radiusX = (430 + 68 * Math.sin(t * 2 + 0.4) + 34 * Math.cos(t * 3 - 0.5)) * 1.18;
+    const radiusZ = (390 + 60 * Math.cos(t * 2 - 0.6) - 42 * Math.sin(t * 4)) * 1.18;
     const x = Math.cos(t) * radiusX;
     const z = Math.sin(t) * radiusZ;
     // Rolling elevated highway grades above the dark bay floor
