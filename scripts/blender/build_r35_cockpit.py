@@ -106,7 +106,7 @@ for x in [-0.04,0.12,0.28]:
 for x in [-0.08,0.12,0.32]:
     cyl("R35_Climate_Dial",(x,0.77,-0.91),0.045,0.035,alloy)
 # Start stop button
-cyl("R35_Engine_Start_Button",(0.47,0.91,-0.78),0.035,0.025,red)
+cyl("R35_Engine_Start_Button",(0.47,0.91,-0.91),0.035,0.025,red)
 
 # Steering wheel: left hand drive, authentic three-spoke GT wheel
 torus("R35_Steering_Wheel_Rim",(-0.36,1.045,-0.48),0.205,0.022,leather)
@@ -188,7 +188,7 @@ for idx in range(3):
 cube("R35_MFD_Graphic_Accent",(0.12,0.975,-0.86),(0.055,0.008,0.003),amber,0.001)
 for side in [-1,1]:
     for idx in range(3):
-        cyl("R35_MFD_Hardkey",(0.06+side*0.17,1.15-idx*0.055,-0.735),0.012,0.014,black)
+        cyl("R35_MFD_Hardkey",(0.06+side*0.15,1.045-idx*0.045,-0.885),0.012,0.014,black)
 # Three GT-R center stack rotary controls with knurled rings and inset faces.
 for idx,x in enumerate([-0.08,0.12,0.32]):
     cyl("R35_Climate_Control_Bezel",(x,0.795,-0.905),0.061,0.028,alloy)
@@ -217,8 +217,8 @@ for idx,txt in enumerate(["P","R","N","D"]):
     label=bpy.context.object; label.name="R35_Shift_Position_"+txt
     label.data.body=txt; label.data.size=0.035; label.data.extrude=0.0008
     label.data.materials.append(white)
-cyl("R35_Start_Button_Bezel",(0.47,0.91,-0.755),0.052,0.025,alloy)
-cyl("R35_Start_Button_Red_Lens",(0.47,0.91,-0.735),0.036,0.014,red)
+cyl("R35_Start_Button_Bezel",(0.47,0.91,-0.91),0.052,0.025,alloy)
+cyl("R35_Start_Button_Red_Lens",(0.47,0.91,-0.89),0.036,0.014,red)
 # Seat sculpting: shoulder wings, thigh bolsters, center perforation channels.
 for x,side in [(-0.40,"Driver"),(0.40,"Passenger")]:
     for s in [-1,1]:
