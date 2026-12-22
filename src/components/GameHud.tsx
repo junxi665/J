@@ -12,6 +12,8 @@ import {
   Eye,
   Car,
   CornerUpLeft,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { TRACK_LENGTH, sampleTrack } from '../game/track';
 import type { CameraViewMode, HudSnapshot, WeaponId } from '../game/types';
@@ -25,6 +27,8 @@ interface GameHudProps {
   cameraMode: CameraViewMode;
   mirrorRef: React.RefObject<HTMLDivElement | null>;
   controlLayout: ControlLayoutMap;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onOpenSettings: () => void;
   onToggleCamera: () => void;
   onManualReset: () => void;
@@ -49,6 +53,8 @@ export function GameHud({
   cameraMode,
   mirrorRef,
   controlLayout,
+  isFullscreen,
+  onToggleFullscreen,
   onOpenSettings,
   onToggleCamera,
   onManualReset,
@@ -322,6 +328,19 @@ export function GameHud({
             className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
           >
             <Settings className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleFullscreen();
+            }}
+            aria-label={isFullscreen ? '退出全螢幕' : '進入全螢幕'}
+            title={isFullscreen ? '退出全螢幕' : '進入全螢幕'}
+            className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
+          >
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
           <button
             type="button"
