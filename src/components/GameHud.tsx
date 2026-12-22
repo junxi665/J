@@ -40,6 +40,8 @@ interface GameHudProps {
   onSideswipe: (dir: -1 | 1) => void;
   onTouchControl: (key: TouchControlKey, active: boolean) => void;
   pureView: boolean;
+  fps:number;
+  showFps:boolean;
 }
 
 function formatTime(sec: number): string {
@@ -69,6 +71,8 @@ export function GameHud({
   onSideswipe,
   onTouchControl,
   pureView,
+  fps,
+  showFps,
 }: GameHudProps) {
   const [pressed, setPressed] = useState<Partial<Record<TouchControlKey, boolean>>>({});
   const { isMobileTouch } = useIsTouchMobile();
@@ -159,6 +163,7 @@ export function GameHud({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden touch-none select-none">
+      {showFps && <div className="fixed right-3 top-[max(env(safe-area-inset-top),10px)] z-[45] rounded border border-white/20 bg-black/65 px-2 py-1 font-mono-num text-xs font-bold text-emerald-300">{fps} FPS</div>}
       {/* Cinematic atmospheric edge vignette + crimson hurt glow */}
       <div
         className="fixed inset-0 transition-opacity duration-150"
