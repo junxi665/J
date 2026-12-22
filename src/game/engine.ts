@@ -1184,7 +1184,7 @@ export class MiasmaGameEngine {
         const parentInverse = new THREE.Matrix4().copy(this.r35Model.matrixWorld).invert();
         const finalBounds = new THREE.Box3().setFromObject(model).applyMatrix4(parentInverse);
         const rearZ = finalBounds.max.z + 0.035;
-        const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.075;
+        const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.20;
         const rearWidth = finalBounds.max.x - finalBounds.min.x;
         const rearLampY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.34;
         model.traverse((node) => {
@@ -1216,18 +1216,18 @@ export class MiasmaGameEngine {
         for (const x of [-exhaustX, exhaustX]) {
           const flame = new THREE.Group();
           flame.name = 'R35_Exhaust_Flame';
-          flame.position.set(x, exhaustY, rearZ + 0.025);
+          flame.position.set(x, exhaustY, rearZ + 0.18);
           flame.visible = false;
           const outer = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
             color: 0xff4b0b, transparent: true, opacity: 0.98,
-            blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+            blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false,
           }));
           const inner = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({
             color: 0xffdf8a, transparent: true, opacity: 1,
             blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
           }));
-          outer.position.z = 0.43;
-          inner.position.z = 0.34;
+          outer.position.z = 0.50;
+          inner.position.z = 0.40;
           flame.add(outer, inner);
           this.r35Model.add(flame);
           this.r35ExhaustFlames.push(flame);
