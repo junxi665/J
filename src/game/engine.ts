@@ -168,6 +168,7 @@ export class MiasmaGameEngine {
   private input: InputState = createEmptyInput();
   private frameId = 0;
   private lastTime = 0;
+  private frameIntervalMs = 25;
   private hudEmitAcc = 0;
   private disposed = false;
   private wheelSpin = 0;
@@ -206,6 +207,11 @@ export class MiasmaGameEngine {
 
     this.lastTime = performance.now();
     this.tick();
+  }
+
+  setFrameRate(fps: number): void {
+    const safeFps = [30, 60, 90, 120].includes(fps) ? fps : 30;
+    this.frameIntervalMs = 1000 / safeFps;
   }
 
   private detectSoftwareWebGL(): boolean {
@@ -1835,8 +1841,8 @@ export class MiasmaGameEngine {
   private tick = (): void => {
     if (this.disposed) return;
     const now = performance.now();
-    // Cap mobile simulation + rendering to 40 FPS to reduce sustained GPU/CPU heat.
-    if (this.isMobileDevice && now - this.lastTime < 25) {
+    // User-selectable frame cap; lower values reduce sustained CPU/GPU load and heat.
+    if (now - this.lastTime < this.frameIntervalMs) {
       this.frameId = requestAnimationFrame(this.tick);
       return;
     }
