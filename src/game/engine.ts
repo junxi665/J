@@ -414,6 +414,7 @@ export class MiasmaGameEngine {
     this.playerRig.add(this.r35Model);
     this.playerRig.add(this.r35CockpitInterior);
     this.loadR35Vehicle();
+    this.loadR35CockpitInterior();
     this.playerRig.add(this.mainCamera);
     this.mainCamera.position.set(0, 1.05, 6.2);
 
@@ -861,9 +862,10 @@ export class MiasmaGameEngine {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
     // Use the same complete 2013 R35 GLB in both views. In cockpit mode the
     // camera sits inside the imported cabin; no procedural cockpit is overlaid.
-    this.cockpit.group.visible = this.cameraMode === 'cockpit';
+    // Use the uploaded R35 cabin asset in first-person mode; never overlay the generic placeholder cockpit.
+    this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
-    this.r35CockpitInterior.visible = false;
+    this.r35CockpitInterior.visible = this.cameraMode === 'cockpit' && this.r35CockpitLoaded;
     this.r35Model.visible = this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
