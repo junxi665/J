@@ -204,7 +204,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     new THREE.BoxGeometry(0.48, 0.245, 0.075),
     new THREE.MeshStandardMaterial({ color: 0x070a0f, roughness: 0.48, metalness: 0.34 })
   );
-  clusterHousing.position.set(0, -0.235, -0.91);
+  clusterHousing.position.set(0, -0.145, -0.91);
   group.add(clusterHousing);
   const displayCanvas = document.createElement('canvas');
   displayCanvas.width = 512;
@@ -237,10 +237,10 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   const displayTexture = new THREE.CanvasTexture(displayCanvas);
   displayTexture.colorSpace = THREE.SRGBColorSpace;
   const displayScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.435, 0.205),
+    new THREE.PlaneGeometry(0.47, 0.225),
     new THREE.MeshBasicMaterial({ map: displayTexture, toneMapped: false })
   );
-  displayScreen.position.set(0, -0.235, -0.868);
+  displayScreen.position.set(0, -0.145, -0.868);
   group.add(displayScreen);
 
   // Lower windshield black vent cowl grille strip
@@ -331,20 +331,20 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   group.add(speedNeedle);
 
   // 3. Sleek dark A-pillars & tight roof brow + faint grab handle framing windshield cleanly
-  const pillarGeo = new THREE.BoxGeometry(0.095, 1.56, 0.13);
+  const pillarGeo = new THREE.BoxGeometry(0.062, 1.18, 0.105);
   const leftPillar = new THREE.Mesh(pillarGeo, cabinTrimMat);
-  leftPillar.position.set(-1.12, 0.16, -0.94);
-  leftPillar.rotation.set(0.24, 0, -0.22);
+  leftPillar.position.set(-1.28, 0.18, -0.94);
+  leftPillar.rotation.set(0.18, 0, -0.17);
   const rightPillar = new THREE.Mesh(pillarGeo, cabinTrimMat);
-  rightPillar.position.set(1.12, 0.16, -0.94);
-  rightPillar.rotation.set(0.24, 0, 0.22);
-  const roofBrow = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.16, 0.46), cabinTrimMat);
-  roofBrow.position.set(0, 1.02, -0.72);
+  rightPillar.position.set(1.28, 0.18, -0.94);
+  rightPillar.rotation.set(0.18, 0, 0.17);
+  const roofBrow = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.12, 0.34), cabinTrimMat);
+  roofBrow.position.set(0, 0.91, -0.67);
   const roofLiner = new THREE.Mesh(
-    new THREE.BoxGeometry(2.48, 0.045, 0.72),
+    new THREE.BoxGeometry(2.38, 0.055, 0.58),
     new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.96 })
   );
-  roofLiner.position.set(0, 1.105, -0.25);
+  roofLiner.position.set(0, 0.99, -0.28);
   const mirrorStem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.14, 8), gunMetalMat);
   mirrorStem.position.set(0, 0.84, -0.78);
   const rearMirror = new THREE.Mesh(
@@ -416,7 +416,8 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
 
   // 4. Centered flat-bottom D-shaped sport steering wheel with aluminum Y-spokes & red 12-o'clock marker
   const steeringWheel = new THREE.Group();
-  steeringWheel.position.set(0, -0.34, -0.52);
+  steeringWheel.position.set(0, -0.315, -0.49);
+  steeringWheel.scale.setScalar(1.42);
   steeringWheel.rotation.x = -0.32;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.02, 14, 36), leatherMat);
   steeringWheel.add(rim);
