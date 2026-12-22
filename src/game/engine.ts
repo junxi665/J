@@ -1378,8 +1378,8 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.24 + sx * 0.12, (isPortrait ? 0.30 : 0.53) + sy * 0.1, isPortrait ? 0.50 : 0.58);
-      this.mainCamera.rotation.set(this.smoothedPitch + (isPortrait ? -0.32 : -0.19), -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.position.set(-0.24 + sx * 0.12, 0.53 + sy * 0.1, 0.58);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.19, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
