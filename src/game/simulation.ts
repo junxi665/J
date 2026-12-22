@@ -851,7 +851,7 @@ export function stepSimulation(
       }
     } else if (r.aiRole === 'blocker') {
       // Moves ahead and weaves directly in front of player to block passes
-      if (gapToPlayer < -4 && gapToPlayer > -38) {
+      if (gapToPlayer < -4 && gapToPlayer > -38 && state.raceTime > 6) {
         r.targetLane = p.d + Math.sin(state.elapsedTime * 2.1 + r.s * 0.01) * 1.1;
       } else if (r.laneTimer <= 0) {
         r.targetLane = (rand() * 2 - 1) * (MAX_STEER_OFFSET - 1.0);
