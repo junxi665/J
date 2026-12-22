@@ -13,10 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Download model from repository
+        run: curl -fL https://raw.githubusercontent.com/junxi665/J/main/2013_nissan_gt-r_black_edition_coupe.glb -o 2013_nissan_gt-r_black_edition_coupe.glb
       - name: Inspect GLB structure and geometry
         run: |
           python -m pip install --quiet pygltflib trimesh
