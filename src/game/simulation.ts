@@ -41,12 +41,12 @@ const RIVAL_ROSTER: Array<{
   startS: number;
   startD: number;
 }> = [
-  // Close, staggered opening field: rivals stay inside the driver's forward sightline.
-  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0xb83232, accentColor: 0xff454b, startS: 20, startD: -1.8 },
-  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x2678bd, accentColor: 0x55c8ff, startS: 34, startD: 1.8 },
-  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x548d48, accentColor: 0xa3f078, startS: 50, startD: 0 },
-  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0xc17a2e, accentColor: 0xffc15c, startS: 68, startD: -2.8 },
-  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x7956a8, accentColor: 0xd4b0ff, startS: 88, startD: 2.8 },
+  // Keep one rival centered in the initial forward view; remaining cars are staggered.
+  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0xc13b3b, accentColor: 0xff555b, startS: 18, startD: 0 },
+  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x287fc4, accentColor: 0x66d4ff, startS: 32, startD: 2.2 },
+  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x609d50, accentColor: 0xb0ff83, startS: 48, startD: -2.2 },
+  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0xc98235, accentColor: 0xffca69, startS: 66, startD: 3.2 },
+  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x855fba, accentColor: 0xd9b9ff, startS: 86, startD: -3.2 },
 ];
 
 export function createEmptyInput(): InputState {
