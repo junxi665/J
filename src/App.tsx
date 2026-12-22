@@ -123,7 +123,7 @@ export default function App() {
         controlLayout={controlLayout}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
-        onOpenSettings={openControlEditor}
+        onOpenControls={openControlEditor}
         onToggleCamera={() => engineRef.current?.toggleCameraView()}
         onManualReset={() => engineRef.current?.triggerManualResetFromUi()}
         onToggleMute={() => engineRef.current?.toggleMute()}
@@ -162,7 +162,6 @@ export default function App() {
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
         onStart={() => engineRef.current?.startGame()}
-        onOpenSettings={openGameSettings}
         onOpenControls={openControlEditor}
         onResume={() => engineRef.current?.togglePause()}
         onRestart={() => engineRef.current?.restartGame()}
