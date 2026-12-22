@@ -16,6 +16,9 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     hasTouch: isMobile,
   });
   const page = await context.newPage();
+  // Third-party font hosts can stall Playwright's screenshot font-readiness gate.
+  // Use local browser fallback fonts during visual verification; game rendering is unchanged.
+  await page.route('https://fonts.bunny.net/**', route => route.abort());
   const consoleErrors = [];
   const pageErrors = [];
   const r35AssetResponses = [];
@@ -46,7 +49,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const canvasVisible = canvasCount > 0 && await page.locator('canvas').first().isVisible().catch(() => false);
   const title = await page.title();
   const screenshotPath = `${outputDir}/${name}.png`;
-  await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled' });
+  await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled', timeout: 90000 });
 
   const result = {
     name,
