@@ -225,8 +225,8 @@ export class MiasmaGameEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.36;
-    this.renderer.setPixelRatio(this.isSoftwareGl || this.isMobileDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.toneMappingExposure = 1.52;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : this.isMobileDevice ? Math.min(window.devicePixelRatio || 1, 1.35) : Math.min(window.devicePixelRatio || 1, 1.75));
     // Mobile devices use a lower thermal-load profile: no real-time shadow maps.
     this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isMobileDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -248,9 +248,9 @@ export class MiasmaGameEngine {
 
   private initScene(): void {
     this.scene = new THREE.Scene();
-    const fogColor = 0x0c1626;
+    const fogColor = 0x182638;
     this.scene.background = new THREE.Color(fogColor);
-    this.scene.fog = new THREE.FogExp2(fogColor, 0.0036);
+    this.scene.fog = new THREE.FogExp2(fogColor, 0.0022);
 
     this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
     // Rich metropolitan night-expressway specular reflection dome so carbon, clearcoat & glass truly gleam!
@@ -324,7 +324,7 @@ export class MiasmaGameEngine {
     this.scene.add(this.cloudVeil);
 
     // Balanced urban skylight fill vs dark wet bituminous tarmac
-    this.hemiLight = new THREE.HemisphereLight(0x6d83a2, 0x1b2028, 0.82);
+    this.hemiLight = new THREE.HemisphereLight(0x9db7d4, 0x39404a, 1.12);
     this.scene.add(this.hemiLight);
 
     const moonLight = new THREE.DirectionalLight(0xaad0f5, 0.55);
