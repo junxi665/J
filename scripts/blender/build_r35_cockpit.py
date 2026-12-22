@@ -24,6 +24,10 @@ alloy=mat("R35_Brushed_Aluminum",(0.34,0.38,0.43),0.82,0.24)
 black=mat("R35_Gloss_Black",(0.008,0.011,0.016),0.25,0.18,0.6)
 red=mat("R35_Stitching_Red",(0.55,0.018,0.025),0.05,0.55)
 glass=mat("R35_Mirror_Glass",(0.36,0.48,0.58),0.88,0.12)
+windshield=mat("R35_Windshield_Tint",(0.16,0.22,0.28),0.0,0.08)
+windshield_bs=windshield.node_tree.nodes.get("Principled BSDF")
+windshield_bs.inputs["Alpha"].default_value=0.055
+windshield_bs.inputs["Metallic"].default_value=0.08
 screen=mat("R35_Display_Glass",(0.006,0.018,0.025),0.25,0.12)
 rubber=mat("R35_Rubber",(0.012,0.014,0.018),0.0,0.92)
 white=mat("R35_Gauge_Marks",(0.82,0.88,0.93),0.15,0.35)
@@ -160,6 +164,13 @@ for side in [-1,1]:
     bar_between("R35_Side_Mirror_Stalk",(side*0.79,1.16,-0.95),(side*0.98,1.20,-1.18),0.014,black)
     cube("R35_Side_Mirror_Housing",(side*1.00,1.22,-1.22),(0.15,0.08,0.19),black,0.035, (0,math.radians(-8*side),0))
     cube("R35_Side_Mirror_Glass",(side*1.00,1.22,-1.12),(0.115,0.052,0.008),glass,0.012)
+
+# Subtle tinted windshield plane; low alpha preserves the live road view.
+windshield_mesh=bpy.data.meshes.new("R35_Windshield_Glass_Mesh")
+windshield_mesh.from_pydata([(-0.88,1.00,-1.38),(0.88,1.00,-1.38),(0.82,1.50,-1.18),(-0.82,1.50,-1.18)],[],[(0,1,2,3)])
+windshield_mesh.materials.append(windshield)
+windshield_obj=bpy.data.objects.new("R35_Windshield_Glass",windshield_mesh)
+bpy.context.collection.objects.link(windshield_obj)
 
 # Slim windshield pillars and header, kept narrow to preserve the driver sightline.
 for side in [-1,1]:
