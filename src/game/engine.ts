@@ -1047,7 +1047,7 @@ export class MiasmaGameEngine {
   private loadR35Vehicle(): void {
     const loader = new GLTFLoader();
     loader.load(
-      '/R35.glb?v=d58c583',
+      '/R35.glb?v=d58c583626c84fcc37a37378091ed7fe4a4cf849dd1b0a688d785be3263cfe96',
       (gltf) => {
         const model = gltf.scene;
         model.name = 'R35_Player_Vehicle';
@@ -1213,7 +1213,8 @@ export class MiasmaGameEngine {
     // assembly for the interior camera instead of placing the camera inside opaque body panels.
     // Same uploaded R35 exterior in both modes; live controls only fill the
     // driver-facing interior because the supplied GLB has no cabin geometry.
-    this.cockpit.group.visible = !isChase;
+    // The uploaded R35 GLB contains the real cabin/interior. Never overlay the legacy procedural cockpit.
+    this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
     this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
