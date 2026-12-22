@@ -414,8 +414,8 @@ export class MiasmaGameEngine {
     this.cockpit.group.visible = false;
     this.playerCar = buildPlayerGtCar(this.textures);
     this.playerCar.group.position.set(0, -1.27, 0);
-    // The uploaded R35 GLB is the only player vehicle; never show the old procedural body.
-    this.playerCar.group.visible = false;
+    // Keep the known player vehicle visible until the R35 GLB has loaded successfully.
+    this.playerCar.group.visible = true;
     this.r35Model.position.set(0, -1.27, 0);
     this.r35Model.visible = false;
     this.playerRig.add(this.cockpit.group);
@@ -1161,8 +1161,8 @@ export class MiasmaGameEngine {
       (error) => {
         this.r35Loaded = false;
         this.r35Model.visible = false;
-        this.playerCar.group.visible = false;
-        console.error('[R35] Failed to load /R35.glb. Procedural fallback is disabled so the wrong car is never shown.', error);
+        this.playerCar.group.visible = true;
+        console.error('[R35] Failed to load /R35.glb; temporarily restoring the player fallback to prevent an invisible vehicle.', error);
       },
     );
   }
@@ -1201,6 +1201,8 @@ export class MiasmaGameEngine {
     this.playerCar.group.position.y = -1.27 + downforceDrop + bumpBounce;
     this.playerCar.group.rotation.z = -this.smoothedRoll;
     this.playerCar.group.rotation.x = this.smoothedPitch;
+    this.r35Model.position.y = this.playerCar.group.position.y;
+    this.r35Model.rotation.copy(this.playerCar.group.rotation);
 
     const shakeAmt = t.trauma * t.trauma;
     const sx = (Math.random() - 0.5) * 0.09 * shakeAmt;
@@ -1214,8 +1216,8 @@ export class MiasmaGameEngine {
     // Same uploaded R35 exterior in both modes; live controls only fill the
     // driver-facing interior because the supplied GLB has no cabin geometry.
     // The uploaded R35 GLB contains the real cabin/interior. Never overlay the legacy procedural cockpit.
-    this.cockpit.group.visible = false;
-    this.playerCar.group.visible = false;
+    this.cockpit.group.visible = this.cameraMode === 'cockpit';
+    this.playerCar.group.visible = !this.r35Loaded;
     this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
 
