@@ -246,11 +246,13 @@ export function buildModularTokyoSkyline(
     for (let floor = 0; floor < floors; floor++) {
       for (let col = 0; col < frontColumns; col++) {
         const lx = -b.w * 0.42 + (col / Math.max(1, frontColumns - 1)) * b.w * 0.84;
-        addWindow(lx, b.d * 0.5 + 0.10, b.yaw, floor, col);
+        addWindow(lx, b.d * 0.5 + 0.12, b.yaw, floor, col);
+        addWindow(lx, -b.d * 0.5 - 0.12, b.yaw + Math.PI, floor, col + frontColumns);
       }
       for (let col = 0; col < sideColumns; col++) {
         const lz = -b.d * 0.42 + (col / Math.max(1, sideColumns - 1)) * b.d * 0.84;
-        addWindow(b.w * 0.5 + 0.10, lz, b.yaw + Math.PI / 2, floor, col + frontColumns);
+        addWindow(b.w * 0.5 + 0.12, lz, b.yaw + Math.PI / 2, floor, col + frontColumns * 2);
+        addWindow(-b.w * 0.5 - 0.12, lz, b.yaw - Math.PI / 2, floor, col + frontColumns * 2 + sideColumns);
       }
     }
   }
