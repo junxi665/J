@@ -18,8 +18,16 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];
+  const r35AssetResponses = [];
+  const r35LoadMessages = [];
+  page.on('response', response => {
+    if (new URL(response.url()).pathname.toLowerCase().endsWith('/r35.glb')) {
+      r35AssetResponses.push({ status: response.status(), contentLength: response.headers()['content-length'] || null, url: response.url() });
+    }
+  });
   page.on('console', message => {
     if (message.type() === 'error') consoleErrors.push(message.text());
+    if (message.text().includes('[R35]')) r35LoadMessages.push(message.text());
   });
   page.on('pageerror', error => pageErrors.push(error.message));
 
@@ -50,6 +58,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     screenshot: screenshotPath,
     consoleErrors,
     pageErrors,
+    r35AssetResponses,
+    r35LoadMessages,
     capturedAt: new Date().toISOString(),
   };
   results.push(result);
@@ -63,7 +73,7 @@ try {
   await capture('game-mobile-chase', { width: 844, height: 390 }, true, 'chase');
   await capture('game-mobile-cockpit', { width: 844, height: 390 }, true, 'cockpit');
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
-  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0);
+  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')));
   if (failed) process.exitCode = 1;
 } finally {
   await browser.close();
