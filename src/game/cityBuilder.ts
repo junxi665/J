@@ -237,20 +237,20 @@ export function buildModularTokyoSkyline(
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       windowFrameMatrices.push(dummy.matrix.clone());
-      dummy.position.set(wx, wy, wz + 0.025);
+      dummy.position.set(wx + Math.sin(angle) * 0.055, wy, wz + Math.cos(angle) * 0.055);
       dummy.scale.set(0.72, 1.12, 1);
       dummy.updateMatrix();
       windowGlassMatrices.push(dummy.matrix.clone());
-      windowGlassColors.push((floor * 13 + col * 7 + Math.round(b.x)) % 6 === 0 ? 0xf5c77a : 0x527a9c);
+      windowGlassColors.push((floor * 13 + col * 7 + Math.round(b.x)) % 6 === 0 ? 0xffcf82 : 0x9bc9ec);
     };
     for (let floor = 0; floor < floors; floor++) {
       for (let col = 0; col < frontColumns; col++) {
         const lx = -b.w * 0.42 + (col / Math.max(1, frontColumns - 1)) * b.w * 0.84;
-        addWindow(lx, b.d * 0.5 + 0.06, b.yaw, floor, col);
+        addWindow(lx, b.d * 0.5 + 0.10, b.yaw, floor, col);
       }
       for (let col = 0; col < sideColumns; col++) {
         const lz = -b.d * 0.42 + (col / Math.max(1, sideColumns - 1)) * b.d * 0.84;
-        addWindow(b.w * 0.5 + 0.06, lz, b.yaw + Math.PI / 2, floor, col + frontColumns);
+        addWindow(b.w * 0.5 + 0.10, lz, b.yaw + Math.PI / 2, floor, col + frontColumns);
       }
     }
   }
@@ -332,9 +332,9 @@ export function buildModularTokyoSkyline(
     frames.computeBoundingSphere();
     const glassGeo = new THREE.BoxGeometry(0.72, 1.12, 0.045);
     const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x8fb3cf,
+      color: 0xc3d7e8,
       emissive: 0x42617c,
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.82,
       roughness: 0.22,
       metalness: 0.36,
     });
