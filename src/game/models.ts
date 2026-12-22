@@ -1487,7 +1487,8 @@ export function buildRivalCar(
   tailHousing.position.set(0, 0.84, 2.41);
   group.add(tailHousing);
 
-  const tailMat = new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false });
+  // Rear lamps stay unmistakably automotive red; rival paint/accent colors belong to the body and trim.
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
   const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.036, 0.05), tailMat);
   tailBar.position.set(0, 0.84, 2.435);
   group.add(tailBar);
@@ -1499,9 +1500,9 @@ export function buildRivalCar(
 
   const glowMat = new THREE.SpriteMaterial({
     map: textures.glowSprite,
-    color: accentColor,
+    color: 0xff2028,
     transparent: true,
-    opacity: 0.7,
+    opacity: 0.82,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
