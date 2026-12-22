@@ -2216,13 +2216,10 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
 
   const roadMat = new THREE.MeshStandardMaterial({
     map: textures.roadMap,
-    bumpMap: textures.roadBump,
-    bumpScale: 0.055,
-    roughnessMap: textures.roadRough,
-    color: 0x17191d,
-    roughness: 0.38,
-    metalness: 0.08,
-    envMapIntensity: 0.72,
+    color: 0x111216,
+    roughness: 0.52,
+    metalness: 0.035,
+    envMapIntensity: 0.42,
   });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
   roadMesh.receiveShadow = true;
