@@ -41,7 +41,7 @@ jobs:
 
       - name: Install Playwright
         run: |
-          npm_config_package_lock=false npm install --no-save --ignore-scripts playwright
+          npm_config_package_lock=false npm install --no-save --ignore-scripts --legacy-peer-deps playwright
           npx playwright install --with-deps chromium
 
       - name: Capture live game
