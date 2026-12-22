@@ -131,33 +131,19 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   rbctx.fillStyle = '#808080';
   rbctx.fillRect(0, 0, 512, 256);
 
-  // Coarse & fine crushed stone aggregate for tactile dark tarmac (no cool blue tint!)
-  for (let i = 0; i < 34000; i++) {
+  // Fine, low-contrast asphalt grain only. Avoid square aggregate stamps and
+  // high-contrast bump pixels that read as grey concrete slabs on a phone display.
+  for (let i = 0; i < 52000; i++) {
     const x = rand() * 1024;
     const y = rand() * 512;
-    const v = 9 + Math.floor(rand() * 32);
-    const sz = rand() > 0.82 ? 3 : 2;
-    rctx.fillStyle = `rgb(${v + 1},${v + 1},${v})`;
-    rctx.fillRect(x, y, sz, sz);
+    const v = 12 + Math.floor(rand() * 9);
+    rctx.fillStyle = `rgba(${v},${v},${v},0.38)`;
+    rctx.fillRect(x, y, 1, 1);
   }
-  for (let i = 0; i < 16000; i++) {
-    const v = 32 + Math.floor(rand() * 188);
-    rbctx.fillStyle = `rgb(${v},${v},${v})`;
-    rbctx.fillRect(rand() * 512, rand() * 256, 2, 2);
-  }
+  rbctx.fillStyle = '#808080';
+  rbctx.fillRect(0, 0, 512, 256);
 
-  // Dark longitudinal tire wear ruts (extra smooth & glossy where tires polish tarmac)
-  const rutCenters = [150, 226, 384, 456, 568, 640, 798, 874];
-  for (const rx of rutCenters) {
-    const rg = rrctx.createLinearGradient(rx - 28, 0, rx + 28, 0);
-    rg.addColorStop(0, 'rgba(68,68,68,0)');
-    rg.addColorStop(0.5, 'rgba(34,34,34,0.88)');
-    rg.addColorStop(1, 'rgba(68,68,68,0)');
-    rrctx.fillStyle = rg;
-    rrctx.fillRect(rx - 28, 0, 56, 512);
-    rctx.fillStyle = 'rgba(4, 5, 7, 0.42)';
-    rctx.fillRect(rx - 20, 0, 40, 512);
-  }
+  // Keep the asphalt visually continuous; no broad rut bands or slab-like patches.
   // Faint slick dark oil-sheen ribbon down lane centers
   for (const lx of [188, 420, 604, 836]) {
     const og = rctx.createLinearGradient(lx - 14, 0, lx + 14, 0);
