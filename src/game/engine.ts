@@ -1708,6 +1708,7 @@ export class MiasmaGameEngine {
     window.removeEventListener('resize', this.handleResize);
     this.audio.dispose();
     this.textures.dispose();
+    this.sideMirrorTarget?.dispose();
     this.pmremGenerator.dispose();
     this.renderer.dispose();
   }
