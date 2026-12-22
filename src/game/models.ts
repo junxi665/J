@@ -1482,21 +1482,22 @@ export function buildRivalCar(
   plate.position.set(0, 0.58, 2.46);
   group.add(plate);
 
-  // Sleek full-width crimson/amber LED taillight strip
-  const tailHousing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.17, 0.08), new THREE.MeshBasicMaterial({ color: 0x070405 }));
-  tailHousing.position.set(0, 0.84, 2.41);
-  group.add(tailHousing);
-
-  // Rear lamps stay unmistakably automotive red; rival paint/accent colors belong to the body and trim.
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
-  const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.036, 0.05), tailMat);
-  tailBar.position.set(0, 0.84, 2.435);
-  group.add(tailBar);
-  for (const sx of [-0.74, -0.56, 0.56, 0.74]) {
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.095, 0.055), tailMat);
-    seg.position.set(sx, 0.84, 2.44);
-    group.add(seg);
+  // GT-R signature: four separate circular LED rings, never a full-width light bar.
+  const tailLensMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.24, metalness: 0.45 });
+  const tailRingMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
+  const tailCoreMat = new THREE.MeshBasicMaterial({ color: 0x8f1118, toneMapped: false });
+  const tailRingGeo = new THREE.TorusGeometry(0.115, 0.022, 8, 24);
+  for (const sx of [-0.78, -0.48, 0.48, 0.78]) {
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.035, 24), tailLensMat);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(sx, 0.84, 2.425);
+    const ring = new THREE.Mesh(tailRingGeo, tailRingMat);
+    ring.position.set(sx, 0.84, 2.45);
+    const core = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), tailCoreMat);
+    core.position.set(sx, 0.84, 2.452);
+    group.add(lens, ring, core);
   }
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
 
   const glowMat = new THREE.SpriteMaterial({
     map: textures.glowSprite,
@@ -1507,11 +1508,11 @@ export function buildRivalCar(
     depthWrite: false,
   });
   const glowL = new THREE.Sprite(glowMat);
-  glowL.position.set(-0.68, 0.86, 2.48);
-  glowL.scale.set(2.2, 1.05, 1);
+  glowL.position.set(-0.63, 0.84, 2.48);
+  glowL.scale.set(0.72, 0.58, 1);
   const glowR = new THREE.Sprite(glowMat);
-  glowR.position.set(0.68, 0.86, 2.48);
-  glowR.scale.set(2.2, 1.05, 1);
+  glowR.position.set(0.63, 0.84, 2.48);
+  glowR.scale.set(0.72, 0.58, 1);
   group.add(glowL, glowR);
 
   // Wet asphalt taillight reflection streak
