@@ -199,6 +199,50 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   dash.position.set(0, -0.46, -1.06);
   group.add(dash);
 
+  // Driver-oriented digital instrument display with a deep anti-glare binnacle.
+  const clusterHousing = new THREE.Mesh(
+    new THREE.BoxGeometry(0.48, 0.245, 0.075),
+    new THREE.MeshStandardMaterial({ color: 0x070a0f, roughness: 0.48, metalness: 0.34 })
+  );
+  clusterHousing.position.set(0, -0.235, -0.91);
+  group.add(clusterHousing);
+  const displayCanvas = document.createElement('canvas');
+  displayCanvas.width = 512;
+  displayCanvas.height = 256;
+  const displayCtx = displayCanvas.getContext('2d');
+  if (displayCtx) {
+    displayCtx.fillStyle = '#06111b';
+    displayCtx.fillRect(0, 0, 512, 256);
+    displayCtx.strokeStyle = '#31536a';
+    displayCtx.lineWidth = 5;
+    displayCtx.strokeRect(8, 8, 496, 240);
+    displayCtx.fillStyle = '#8cecff';
+    displayCtx.font = 'bold 30px Arial';
+    displayCtx.fillText('SPEED', 24, 42);
+    displayCtx.fillStyle = '#f5fbff';
+    displayCtx.font = 'bold 112px Arial';
+    displayCtx.fillText('40', 28, 160);
+    displayCtx.font = 'bold 86px Arial';
+    displayCtx.fillText('1', 250, 160);
+    displayCtx.fillStyle = '#8cecff';
+    displayCtx.font = 'bold 25px Arial';
+    displayCtx.fillText('KM/H', 30, 204);
+    displayCtx.fillStyle = '#f8b84e';
+    displayCtx.font = 'bold 28px Arial';
+    displayCtx.fillText('RPM  6 800', 335, 50);
+    displayCtx.fillStyle = '#d6e5f0';
+    displayCtx.font = '22px Arial';
+    displayCtx.fillText('BOOST  0.8 BAR', 330, 205);
+  }
+  const displayTexture = new THREE.CanvasTexture(displayCanvas);
+  displayTexture.colorSpace = THREE.SRGBColorSpace;
+  const displayScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.435, 0.205),
+    new THREE.MeshBasicMaterial({ map: displayTexture, toneMapped: false })
+  );
+  displayScreen.position.set(0, -0.235, -0.868);
+  group.add(displayScreen);
+
   // Lower windshield black vent cowl grille strip
   const cowlMesh = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.03, 0.14), cabinTrimMat);
   cowlMesh.position.set(0, -0.378, -1.02);
@@ -275,11 +319,26 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   const rightPillar = new THREE.Mesh(pillarGeo, cabinTrimMat);
   rightPillar.position.set(1.12, 0.16, -0.94);
   rightPillar.rotation.set(0.24, 0, 0.22);
-  const roofBrow = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.1, 0.32), cabinTrimMat);
-  roofBrow.position.set(0, 0.96, -0.84);
+  const roofBrow = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.16, 0.46), cabinTrimMat);
+  roofBrow.position.set(0, 1.02, -0.72);
+  const roofLiner = new THREE.Mesh(
+    new THREE.BoxGeometry(2.48, 0.045, 0.72),
+    new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.96 })
+  );
+  roofLiner.position.set(0, 1.105, -0.25);
   const mirrorStem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.14, 8), gunMetalMat);
   mirrorStem.position.set(0, 0.84, -0.78);
-  group.add(leftPillar, rightPillar, roofBrow, mirrorStem);
+  const rearMirror = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.105, 0.055),
+    new THREE.MeshStandardMaterial({ color: 0x090d13, roughness: 0.22, metalness: 0.72 })
+  );
+  rearMirror.position.set(0, 0.78, -0.78);
+  const rearMirrorGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.425, 0.078),
+    new THREE.MeshPhysicalMaterial({ color: 0x34404b, roughness: 0.12, metalness: 0.9, clearcoat: 1 })
+  );
+  rearMirrorGlass.position.set(0, 0.78, -0.748);
+  group.add(leftPillar, rightPillar, roofBrow, roofLiner, mirrorStem, rearMirror, rearMirrorGlass);
 
   // Subtle fender/door wing mirrors mounted squarely onto the outer lower A-pillar shoulder (zero floating gap)
   const sideMirrorGlassMat = new THREE.MeshPhysicalMaterial({
@@ -351,6 +410,50 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     );
     bolster.rotation.z = s === 1 ? -0.24 : Math.PI - 0.24;
     steeringWheel.add(bolster);
+  }
+
+  // Driver's gloved hands and forearms, positioned at a natural 9-and-3 grip.
+  // They are children of the steering wheel so the grip follows steering input.
+  const gloveMat = new THREE.MeshStandardMaterial({ color: 0x171b21, roughness: 0.88 });
+  const gloveSeamMat = new THREE.MeshStandardMaterial({ color: 0x343c47, roughness: 0.72 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x090d13, roughness: 0.92 });
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.19, 4, 8), sleeveMat);
+    arm.position.set(side * 0.205, -0.205, -0.015);
+    arm.rotation.z = side * -0.28;
+    steeringWheel.add(arm);
+
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.064, 16, 12), gloveMat);
+    palm.scale.set(1.02, 0.78, 0.62);
+    palm.position.set(side * 0.142, -0.058, 0.035);
+    palm.rotation.z = side * -0.2;
+    steeringWheel.add(palm);
+
+    // Four curled fingers wrap over the leather rim.
+    for (let finger = 0; finger < 4; finger++) {
+      const fingerMesh = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.014, 0.047 - finger * 0.003, 3, 6),
+        gloveMat
+      );
+      fingerMesh.position.set(side * (0.158 + finger * 0.006), -0.012 - finger * 0.027, 0.047);
+      fingerMesh.rotation.z = side * (0.22 + finger * 0.06);
+      steeringWheel.add(fingerMesh);
+      const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), gloveSeamMat);
+      knuckle.scale.set(1, 0.55, 0.5);
+      knuckle.position.copy(fingerMesh.position);
+      knuckle.position.z += 0.009;
+      steeringWheel.add(knuckle);
+    }
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.055, 3, 7), gloveMat);
+    thumb.position.set(side * 0.092, -0.085, 0.055);
+    thumb.rotation.z = side * 0.92;
+    steeringWheel.add(thumb);
+
+    // Raised glove cuff and subtle stitched wrist seam.
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.045, 12), gloveSeamMat);
+    cuff.position.set(side * 0.205, -0.285, -0.012);
+    cuff.rotation.z = side * -0.28;
+    steeringWheel.add(cuff);
   }
 
   // Red 12-o'clock centering stripe
