@@ -2176,21 +2176,21 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
     const uLen = frac * (TRACK_LENGTH / 7.5);
     // 4 vertices per cross section: inner flared toe -> inner sloped ridge -> outer top lip -> outer base toe
     const dToeIn = ROAD_HALF_WIDTH + 0.02;
-    const dTopIn = ROAD_HALF_WIDTH + 0.3;
-    const dTopOut = ROAD_HALF_WIDTH + 0.56;
-    const dToeOut = ROAD_HALF_WIDTH + 0.82;
+    const dTopIn = ROAD_HALF_WIDTH + 0.16;
+    const dTopOut = ROAD_HALF_WIDTH + 0.28;
+    const dToeOut = ROAD_HALF_WIDTH + 0.42;
     barrierLPos.push(
       sm.x - sm.rx * dToeIn, sm.y + 0.04, sm.z - sm.rz * dToeIn,
-      sm.x - sm.rx * dTopIn, sm.y + 1.02, sm.z - sm.rz * dTopIn,
-      sm.x - sm.rx * dTopOut, sm.y + 1.02, sm.z - sm.rz * dTopOut,
+      sm.x - sm.rx * dTopIn, sm.y + 0.78, sm.z - sm.rz * dTopIn,
+      sm.x - sm.rx * dTopOut, sm.y + 0.78, sm.z - sm.rz * dTopOut,
       sm.x - sm.rx * dToeOut, sm.y + 0.02, sm.z - sm.rz * dToeOut
     );
     barrierLUv.push(uLen, 0, uLen, 0.45, uLen, 0.65, uLen, 1);
 
     barrierRPos.push(
       sm.x + sm.rx * dToeIn, sm.y + 0.04, sm.z + sm.rz * dToeIn,
-      sm.x + sm.rx * dTopIn, sm.y + 1.02, sm.z + sm.rz * dTopIn,
-      sm.x + sm.rx * dTopOut, sm.y + 1.02, sm.z + sm.rz * dTopOut,
+      sm.x + sm.rx * dTopIn, sm.y + 0.78, sm.z + sm.rz * dTopIn,
+      sm.x + sm.rx * dTopOut, sm.y + 0.78, sm.z + sm.rz * dTopOut,
       sm.x + sm.rx * dToeOut, sm.y + 0.02, sm.z + sm.rz * dToeOut
     );
     barrierRUv.push(uLen, 0, uLen, 0.45, uLen, 0.65, uLen, 1);
@@ -2216,19 +2216,18 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
 
   const roadMat = new THREE.MeshStandardMaterial({
     map: textures.roadMap,
-    color: 0x111216,
-    roughness: 0.52,
-    metalness: 0.035,
-    envMapIntensity: 0.42,
+    color: 0x555b62,
+    roughness: 0.86,
+    metalness: 0.015,
+    envMapIntensity: 0.22,
   });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
   roadMesh.receiveShadow = true;
 
   const concreteMat = new THREE.MeshStandardMaterial({
-    map: textures.concreteMap,
-    color: 0x7b8086,
-    roughness: 0.88,
-    metalness: 0.08,
+    color: 0x56616d,
+    roughness: 0.58,
+    metalness: 0.72,
     side: THREE.DoubleSide,
   });
 
@@ -2247,14 +2246,14 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   const guardrailRight = new THREE.Mesh(railRGeo, concreteMat);
 
   // Heavy concrete barrier top coping posts + glowing curve cat-eye reflector studs
-  const postCount = 360;
-  const postGeo = new THREE.BoxGeometry(0.28, 0.14, 1.8);
+  const postCount = 720;
+  const postGeo = new THREE.BoxGeometry(0.10, 0.82, 0.10);
   const railPosts = new THREE.InstancedMesh(
     postGeo,
     new THREE.MeshStandardMaterial({ color: 0x35393f, roughness: 0.9, metalness: 0.1 }),
     postCount
   );
-  const refGeo = new THREE.BoxGeometry(0.1, 0.14, 0.24);
+  const refGeo = new THREE.BoxGeometry(0.12, 0.10, 0.22);
   const reflectors = new THREE.InstancedMesh(
     refGeo,
     new THREE.MeshBasicMaterial({ color: 0xffffff }),
@@ -2272,7 +2271,7 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
       const idx = i * 2 + sideIdx;
       const ox = sm.x + sm.rx * side * (ROAD_HALF_WIDTH + 0.36);
       const oz = sm.z + sm.rz * side * (ROAD_HALF_WIDTH + 0.36);
-      dummy.position.set(ox, sm.y + 1.05, oz);
+      dummy.position.set(ox, sm.y + 0.40, oz);
       dummy.rotation.set(0, yaw, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -2280,7 +2279,7 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
 
       dummy.position.set(
         sm.x + sm.rx * side * (ROAD_HALF_WIDTH + 0.18),
-        sm.y + 0.86,
+        sm.y + 0.72,
         sm.z + sm.rz * side * (ROAD_HALF_WIDTH + 0.18)
       );
       dummy.updateMatrix();
@@ -2437,6 +2436,43 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
 
   // Elevated Concrete Viaduct Deck Underside Girder & Highway Support Piers (replaces ground-clipping!)
   const environmentProps = new THREE.Group();
+
+  // Real highway lane paint: continuous shoulder lines and broken white lane dividers.
+  const lanePaint = new THREE.Group();
+  const edgeLineGeo = new THREE.BoxGeometry(0.16, 0.018, TRACK_LENGTH / 640 + 0.35);
+  const edgeLineMat = new THREE.MeshStandardMaterial({ color: 0xe6e8e9, roughness: 0.72, metalness: 0.0 });
+  const edgeLines = new THREE.InstancedMesh(edgeLineGeo, edgeLineMat, 1280);
+  const dashCount = 360;
+  const dashGeo = new THREE.BoxGeometry(0.12, 0.022, 5.2);
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e7, roughness: 0.68, metalness: 0.0 });
+  const laneDashes = new THREE.InstancedMesh(dashGeo, dashMat, dashCount * 2);
+  let edgeIndex = 0;
+  let dashIndex = 0;
+  for (let i = 0; i < 640; i++) {
+    const s = (i / 640) * TRACK_LENGTH;
+    const sm = sampleTrack(s);
+    const yaw = Math.atan2(sm.tx, sm.tz);
+    for (const side of [-1, 1]) {
+      dummy.position.set(sm.x + sm.rx * side * (ROAD_HALF_WIDTH - 0.42), sm.y + 0.065, sm.z + sm.rz * side * (ROAD_HALF_WIDTH - 0.42));
+      dummy.rotation.set(0, yaw, 0);
+      dummy.updateMatrix();
+      edgeLines.setMatrixAt(edgeIndex++, dummy.matrix);
+    }
+    if (i % 3 === 0) {
+      for (const lane of [-1, 1]) {
+        dummy.position.set(sm.x + sm.rx * lane * (ROAD_HALF_WIDTH / 3), sm.y + 0.068, sm.z + sm.rz * lane * (ROAD_HALF_WIDTH / 3));
+        dummy.rotation.set(0, yaw, 0);
+        dummy.updateMatrix();
+        laneDashes.setMatrixAt(dashIndex++, dummy.matrix);
+      }
+    }
+  }
+  edgeLines.count = edgeIndex;
+  laneDashes.count = dashIndex;
+  edgeLines.computeBoundingSphere();
+  laneDashes.computeBoundingSphere();
+  lanePaint.add(edgeLines, laneDashes);
+  environmentProps.add(lanePaint);
   const chevronMat = new THREE.MeshBasicMaterial({ map: textures.hazardChevronMap, side: THREE.DoubleSide });
   const signPostMat = new THREE.MeshStandardMaterial({ color: 0x262b32, roughness: 0.72, metalness: 0.65 });
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xd94e1f, roughness: 0.6 });
@@ -2467,40 +2503,6 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   girderMesh.computeBoundingSphere();
   environmentProps.add(pierMesh, girderMesh);
 
-  for (let i = 0; i < 90; i++) {
-    const s = (i / 90) * TRACK_LENGTH;
-    const sm = sampleTrack(s);
-    const yaw = Math.atan2(sm.tx, sm.tz);
-
-    if (Math.abs(sm.curvature) > 0.008) {
-      const outerSide = sm.curvature > 0 ? -1 : 1;
-      const cx = sm.x + sm.rx * outerSide * (ROAD_HALF_WIDTH + 0.95);
-      const cz = sm.z + sm.rz * outerSide * (ROAD_HALF_WIDTH + 0.95);
-      const boardGroup = new THREE.Group();
-      boardGroup.position.set(cx, sm.y, cz);
-      boardGroup.rotation.y = yaw + (outerSide === -1 ? 0.35 : -0.35);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 0.08), signPostMat);
-      post.position.y = 1.1;
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.95), chevronMat);
-      panel.position.y = 2.0;
-      if (outerSide === -1) panel.rotation.y = Math.PI;
-      boardGroup.add(post, panel);
-      environmentProps.add(boardGroup);
-
-      if (i % 2 === 0) {
-        for (let dIdx = 0; dIdx < 2; dIdx++) {
-          const dx = sm.x + sm.rx * outerSide * (ROAD_HALF_WIDTH - 0.32) + sm.tx * (dIdx * 1.15 - 0.5);
-          const dz = sm.z + sm.rz * outerSide * (ROAD_HALF_WIDTH - 0.32) + sm.tz * (dIdx * 1.15 - 0.5);
-          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.88, 10), coneMat);
-          drum.position.set(dx, sm.y + 0.48, dz);
-          const stripeBand = new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.305, 0.18, 10), coneBandMat);
-          stripeBand.position.y = 0.18;
-          drum.add(stripeBand);
-          environmentProps.add(drum);
-        }
-      }
-    }
-  }
 
   // Raised 3D reflective cat's-eye road studs (Botts' dots) down center double-yellow line & lane dividers
   const studSegs = 220;
@@ -2572,36 +2574,6 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   joints.computeBoundingSphere();
   environmentProps.add(joints);
 
-  // Seamless continuous elevated expressway acoustic sound barrier walls along outer curbs
-  const soundWallCount = 440;
-  const swGeo = new THREE.BoxGeometry(0.28, 1.55, 11.2);
-  const swMat = new THREE.MeshStandardMaterial({
-    color: 0x1d2633,
-    roughness: 0.42,
-    metalness: 0.62,
-  });
-  const soundWalls = new THREE.InstancedMesh(swGeo, swMat, soundWallCount);
-  const railStripGeo = new THREE.BoxGeometry(0.08, 0.08, 11.2);
-  const railStripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.26 });
-  const railStrips = new THREE.InstancedMesh(railStripGeo, railStripMat, soundWallCount);
-  for (let i = 0; i < soundWallCount; i++) {
-    const s = (Math.floor(i / 2) / (soundWallCount / 2)) * TRACK_LENGTH;
-    const sm = sampleTrack(s);
-    const side = i % 2 === 0 ? -1 : 1;
-    const off = ROAD_HALF_WIDTH + 1.45;
-    dummy.position.set(sm.x + sm.rx * side * off, sm.y + 0.72, sm.z + sm.rz * side * off);
-    dummy.rotation.set(0, Math.atan2(sm.tx, sm.tz), 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    soundWalls.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(sm.x + sm.rx * side * (off - 0.16), sm.y + 1.46, sm.z + sm.rz * side * (off - 0.16));
-    dummy.updateMatrix();
-    railStrips.setMatrixAt(i, dummy.matrix);
-  }
-  soundWalls.computeBoundingSphere();
-  railStrips.computeBoundingSphere();
-  environmentProps.add(soundWalls, railStrips);
 
   // Real 360-degree Photorealistic Tokyo Night Panorama Ring (Tokyo Tower, Rainbow Bridge & Shinjuku Skyline)
   const cityRingGeo = new THREE.CylinderGeometry(840, 840, 240, 72, 1, true);
@@ -2618,6 +2590,8 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
     })
   );
   mountains.position.y = 42;
+  // The skyline is now built from actual 3D tower meshes; hide the old flat panorama billboard.
+  mountains.visible = false;
 
   // Modern expressway steel overhead lighting gantries along the longer track
   const tunnels = new THREE.Group();
