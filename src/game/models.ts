@@ -1381,12 +1381,13 @@ export function buildRivalCar(
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color,
     emissive: new THREE.Color(accentColor),
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 1.05,
     roughness: 0.27,
     metalness: 0.58,
     clearcoat: 1.0,
     clearcoatRoughness: 0.11,
-    envMapIntensity: 1.2,
+    envMapIntensity: 1.6,
+    side: THREE.DoubleSide,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0x13171d,
@@ -1489,17 +1490,25 @@ export function buildRivalCar(
   const tailLensMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.24, metalness: 0.45 });
   const tailRingMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
   const tailCoreMat = new THREE.MeshBasicMaterial({ color: 0x8f1118, toneMapped: false });
-  const tailRingGeo = new THREE.TorusGeometry(0.115, 0.022, 8, 24);
+  const tailRingGeo = new THREE.TorusGeometry(0.17, 0.034, 10, 28);
   for (const sx of [-0.78, -0.48, 0.48, 0.78]) {
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.035, 24), tailLensMat);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.045, 28), tailLensMat);
     lens.rotation.x = Math.PI / 2;
     lens.position.set(sx, 0.84, 2.425);
     const ring = new THREE.Mesh(tailRingGeo, tailRingMat);
     ring.position.set(sx, 0.84, 2.45);
-    const core = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), tailCoreMat);
+    const core = new THREE.Mesh(new THREE.CircleGeometry(0.115, 28), tailCoreMat);
     core.position.set(sx, 0.84, 2.452);
     group.add(lens, ring, core);
   }
+  // High-mounted colored rear ID beacon makes each AI rival readable at phone scale.
+  const roofBeacon = new THREE.Mesh(
+    new THREE.BoxGeometry(0.82, 0.12, 0.14),
+    new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false })
+  );
+  roofBeacon.position.set(0, 1.34, 0.42);
+  group.add(roofBeacon);
+
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff252b, toneMapped: false });
 
   const glowMat = new THREE.SpriteMaterial({
