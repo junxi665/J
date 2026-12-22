@@ -1,0 +1,45 @@
+name: Build R35 cockpit with Blender
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-cockpit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Create cockpit GLB
+        env:
+          COCKPIT_OUT: /tmp/R35_Cockpit.glb
+        run: |
+          blender --background --factory-startup --python scripts/blender/build_r35_cockpit.py
+          test -s /tmp/R35_Cockpit.glb
+          ls -lh /tmp/R35_Cockpit.glb
+      - name: Upload generated GLB to game repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          path='/tmp/R35_Cockpit.glb'
+          with open(path,'rb') as f: encoded=base64.b64encode(f.read()).decode()
+          body=json.dumps({
+            'message':'Add Blender-built Nissan R35 cockpit model',
+            'content':encoded,
+            'branch':'main'
+          }).encode()
+          req=urllib.request.Request(
+            'https://api.github.com/repos/junxi665/J/contents/public/R35_Cockpit.glb',
+            data=body, method='PUT',
+            headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],
+                     'Accept':'application/vnd.github+json',
+                     'X-GitHub-Api-Version':'2022-11-28',
+                     'Content-Type':'application/json'})
+          with urllib.request.urlopen(req) as response:
+            result=json.load(response)
+            print('UPLOADED',result['content']['path'],result['commit']['sha'])
+          PY
