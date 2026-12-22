@@ -101,6 +101,8 @@ export class MiasmaGameEngine {
   private scene!: THREE.Scene;
   private mainCamera!: THREE.PerspectiveCamera;
   private rearCamera!: THREE.PerspectiveCamera;
+  private sideMirrorTarget!: THREE.WebGLRenderTarget;
+  private sideMirrorFrame = 0;
   private pmremGenerator!: THREE.PMREMGenerator;
   private textures!: ProceduralTexturePack;
   private audio = new HorrorAudioEngine();
@@ -395,6 +397,15 @@ export class MiasmaGameEngine {
 
     // Player vehicle rig: flagship widebody GT chase car + optional first-person cockpit + headlights + cameras
     this.cockpit = buildCockpit(this.textures);
+    this.sideMirrorTarget = new THREE.WebGLRenderTarget(320, 160, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      depthBuffer: true,
+    });
+    this.sideMirrorTarget.texture.colorSpace = THREE.SRGBColorSpace;
+    this.cockpit.sideMirrorMaterial.map = this.sideMirrorTarget.texture;
+    this.cockpit.sideMirrorMaterial.needsUpdate = true;
     this.cockpit.group.visible = false;
     this.playerCar = buildPlayerGtCar(this.textures);
     this.playerCar.group.position.set(0, -1.27, 0);
@@ -1550,6 +1561,38 @@ export class MiasmaGameEngine {
     this.renderer.setScissorTest(false);
     this.renderer.setViewport(0, 0, w, h);
     this.renderer.render(this.scene, this.mainCamera);
+
+    // Low-frequency left wing-mirror render: a genuine rear-left road view, not a static reflection.
+    if (this.cameraMode === 'cockpit' && (this.state.phase === 'playing' || this.state.phase === 'paused')) {
+      this.sideMirrorFrame = (this.sideMirrorFrame + 1) % 3;
+      if (this.sideMirrorFrame === 0) {
+        const savedPosition = this.rearCamera.position.clone();
+        const savedQuaternion = this.rearCamera.quaternion.clone();
+        const savedAspect = this.rearCamera.aspect;
+        this.playerRig.updateMatrixWorld(true);
+        const mirrorEyeWorld = this.playerRig.localToWorld(new THREE.Vector3(-0.94, 0.34, 2.15));
+        const mirrorLookWorld = this.playerRig.localToWorld(new THREE.Vector3(-8.5, 0.12, 22));
+        this.rearCamera.position.copy(this.playerRig.worldToLocal(mirrorEyeWorld.clone()));
+        this.rearCamera.aspect = 2;
+        this.rearCamera.fov = 64;
+        this.rearCamera.updateProjectionMatrix();
+        this.rearCamera.lookAt(mirrorLookWorld);
+        const wasClinger = this.clinger.group.visible;
+        this.clinger.group.visible = false;
+        this.renderer.setRenderTarget(this.sideMirrorTarget);
+        this.renderer.setViewport(0, 0, 320, 160);
+        this.renderer.setScissorTest(false);
+        this.renderer.clear();
+        this.renderer.render(this.scene, this.rearCamera);
+        this.renderer.setRenderTarget(null);
+        this.clinger.group.visible = wasClinger;
+        this.rearCamera.position.copy(savedPosition);
+        this.rearCamera.quaternion.copy(savedQuaternion);
+        this.rearCamera.aspect = savedAspect;
+        this.rearCamera.fov = 56;
+        this.rearCamera.updateProjectionMatrix();
+      }
+    }
 
     // 2. Compact 3D Rearview Mirror scissor pass ONLY in cockpit mode!
     if (
