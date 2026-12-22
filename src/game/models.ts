@@ -19,6 +19,7 @@ export interface CockpitRig {
   strobeOverlay: THREE.Mesh;
   windshieldGlass: THREE.Mesh;
   rpmLeds: THREE.Mesh[];
+  updateDashboard: (speedKmh: number, rpm: number, gear: number, boost: number) => void;
 }
 
 export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
@@ -201,46 +202,83 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
 
   // Driver-oriented digital instrument display with a deep anti-glare binnacle.
   const clusterHousing = new THREE.Mesh(
-    new THREE.BoxGeometry(0.48, 0.245, 0.075),
+    new THREE.BoxGeometry(0.64, 0.31, 0.085),
     new THREE.MeshStandardMaterial({ color: 0x070a0f, roughness: 0.48, metalness: 0.34 })
   );
-  clusterHousing.position.set(0, -0.145, -0.91);
+  clusterHousing.position.set(0, -0.12, -0.91);
   group.add(clusterHousing);
   const displayCanvas = document.createElement('canvas');
-  displayCanvas.width = 512;
-  displayCanvas.height = 256;
+  displayCanvas.width = 768;
+  displayCanvas.height = 384;
   const displayCtx = displayCanvas.getContext('2d');
-  if (displayCtx) {
-    displayCtx.fillStyle = '#06111b';
-    displayCtx.fillRect(0, 0, 512, 256);
-    displayCtx.strokeStyle = '#31536a';
-    displayCtx.lineWidth = 5;
-    displayCtx.strokeRect(8, 8, 496, 240);
-    displayCtx.fillStyle = '#8cecff';
-    displayCtx.font = 'bold 30px Arial';
-    displayCtx.fillText('SPEED', 24, 42);
-    displayCtx.fillStyle = '#f5fbff';
-    displayCtx.font = 'bold 112px Arial';
-    displayCtx.fillText('40', 28, 160);
-    displayCtx.font = 'bold 86px Arial';
-    displayCtx.fillText('1', 250, 160);
-    displayCtx.fillStyle = '#8cecff';
-    displayCtx.font = 'bold 25px Arial';
-    displayCtx.fillText('KM/H', 30, 204);
-    displayCtx.fillStyle = '#f8b84e';
-    displayCtx.font = 'bold 28px Arial';
-    displayCtx.fillText('RPM  6 800', 335, 50);
-    displayCtx.fillStyle = '#d6e5f0';
-    displayCtx.font = '22px Arial';
-    displayCtx.fillText('BOOST  0.8 BAR', 330, 205);
-  }
+  if (!displayCtx) throw new Error('Unable to create the GT dashboard 2D canvas context.');
   const displayTexture = new THREE.CanvasTexture(displayCanvas);
   displayTexture.colorSpace = THREE.SRGBColorSpace;
+  const updateDashboard = (speedKmh: number, rpm: number, gear: number, boost: number) => {
+    const ctx = displayCtx;
+    const w = displayCanvas.width;
+    const h = displayCanvas.height;
+    const rpmRatio = THREE.MathUtils.clamp((rpm - 900) / 6500, 0, 1);
+    const gradient = ctx.createLinearGradient(0, 0, 0, h);
+    gradient.addColorStop(0, '#071521');
+    gradient.addColorStop(1, '#02070c');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(91,157,190,.55)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.fillStyle = '#9beeff';
+    ctx.font = '700 28px Arial, sans-serif';
+    ctx.fillText('GT / MIASMA MOTORSPORT', 28, 42);
+    ctx.fillStyle = 'rgba(142,190,211,.55)';
+    ctx.font = '600 18px Arial, sans-serif';
+    ctx.fillText('ENGINE TELEMETRY', 28, 70);
+    ctx.fillStyle = '#f4fbff';
+    ctx.font = '800 142px Arial, sans-serif';
+    ctx.fillText(String(Math.max(0, Math.round(speedKmh))).padStart(2, '0'), 24, 226);
+    ctx.fillStyle = '#8cecff';
+    ctx.font = '700 26px Arial, sans-serif';
+    ctx.fillText('KM/H', 34, 264);
+    ctx.fillStyle = '#f8fbff';
+    ctx.font = '800 118px Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(gear), 714, 225);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8cecff';
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillText('GEAR', 610, 264);
+    ctx.fillStyle = '#f6b94b';
+    ctx.font = '700 23px Arial, sans-serif';
+    ctx.fillText('RPM ' + Math.round(rpm).toLocaleString('en-US'), 330, 70);
+    ctx.fillStyle = '#c7d7e3';
+    ctx.font = '600 20px Arial, sans-serif';
+    ctx.fillText('BOOST  ' + boost.toFixed(1) + ' BAR', 330, 264);
+    const barX = 330;
+    const barY = 94;
+    const segW = 34;
+    const segGap = 5;
+    for (let i = 0; i < 14; i++) {
+      const lit = i < Math.ceil(rpmRatio * 14);
+      const color = i < 6 ? '#27d17f' : i < 10 ? '#f2c14e' : '#ff4c45';
+      ctx.fillStyle = lit ? color : 'rgba(116,143,160,.18)';
+      ctx.shadowColor = lit ? color : 'transparent';
+      ctx.shadowBlur = lit ? 12 : 0;
+      ctx.fillRect(barX + i * (segW + segGap), barY, segW, 15);
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(185,213,228,.55)';
+    ctx.font = '600 17px Arial, sans-serif';
+    ctx.fillText('OIL  92°C', 330, 306);
+    ctx.fillText('WATER  84°C', 500, 306);
+    displayTexture.needsUpdate = true;
+  };
+  updateDashboard(0, 900, 1, 0.0);
+  displayTexture.colorSpace = THREE.SRGBColorSpace;
   const displayScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.47, 0.225),
+    new THREE.PlaneGeometry(0.60, 0.27),
     new THREE.MeshBasicMaterial({ map: displayTexture, toneMapped: false })
   );
-  displayScreen.position.set(0, -0.145, -0.868);
+  displayScreen.position.set(0, -0.12, -0.862);
   group.add(displayScreen);
 
   // Lower windshield black vent cowl grille strip
@@ -330,21 +368,30 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   speedNeedle.visible = false;
   group.add(speedNeedle);
 
-  // 3. Sleek dark A-pillars & tight roof brow + faint grab handle framing windshield cleanly
-  const pillarGeo = new THREE.BoxGeometry(0.062, 1.18, 0.105);
-  const leftPillar = new THREE.Mesh(pillarGeo, cabinTrimMat);
-  leftPillar.position.set(-1.28, 0.18, -0.94);
-  leftPillar.rotation.set(0.18, 0, -0.17);
-  const rightPillar = new THREE.Mesh(pillarGeo, cabinTrimMat);
-  rightPillar.position.set(1.28, 0.18, -0.94);
-  rightPillar.rotation.set(0.18, 0, 0.17);
-  const roofBrow = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.12, 0.34), cabinTrimMat);
-  roofBrow.position.set(0, 0.91, -0.67);
+  // 3. Exposed tubular GT roll cage: round steel A-pillars and roof crossbar.
+  const tubeBetween = (start: THREE.Vector3, end: THREE.Vector3, radius: number, material: THREE.Material) => {
+    const axis = new THREE.Vector3().subVectors(end, start);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, axis.length(), 16), material);
+    mesh.position.copy(start).add(end).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+    group.add(mesh);
+    return mesh;
+  };
+  const leftAStart = new THREE.Vector3(-1.20, 0.96, -0.72);
+  const leftAEnd = new THREE.Vector3(-1.28, -0.20, -1.03);
+  const rightAStart = new THREE.Vector3(1.20, 0.96, -0.72);
+  const rightAEnd = new THREE.Vector3(1.28, -0.20, -1.03);
+  tubeBetween(leftAStart, leftAEnd, 0.038, gunMetalMat);
+  tubeBetween(rightAStart, rightAEnd, 0.038, gunMetalMat);
+  tubeBetween(new THREE.Vector3(-1.20, 0.96, -0.72), new THREE.Vector3(1.20, 0.96, -0.72), 0.042, weatheredSteelMat);
+  tubeBetween(new THREE.Vector3(-1.22, 0.91, -0.72), new THREE.Vector3(-1.25, 0.40, -0.86), 0.072, cabinTrimMat);
+  const roofBrow = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.065, 0.22), cabinTrimMat);
+  roofBrow.position.set(0, 0.91, -0.70);
   const roofLiner = new THREE.Mesh(
     new THREE.BoxGeometry(2.38, 0.055, 0.58),
     new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.96 })
   );
-  roofLiner.position.set(0, 0.99, -0.28);
+  roofLiner.position.set(0, 1.015, -0.20);
   const mirrorStem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.14, 8), gunMetalMat);
   mirrorStem.position.set(0, 0.84, -0.78);
   const rearMirror = new THREE.Mesh(
@@ -390,12 +437,12 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   rpmBarBase.position.set(0, -0.195, -0.76);
   group.add(rpmBarBase);
   const rpmLeds: THREE.Mesh[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 14; i++) {
     const led = new THREE.Mesh(
-      new THREE.BoxGeometry(0.028, 0.01, 0.012),
+      new THREE.BoxGeometry(0.022, 0.01, 0.012),
       new THREE.MeshBasicMaterial({ color: 0x181c22 })
     );
-    led.position.set(-0.072 + i * 0.036, -0.194, -0.737);
+    led.position.set(-0.18 + i * 0.027, -0.194, -0.737);
     group.add(led);
     rpmLeds.push(led);
   }
@@ -416,8 +463,8 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
 
   // 4. Centered flat-bottom D-shaped sport steering wheel with aluminum Y-spokes & red 12-o'clock marker
   const steeringWheel = new THREE.Group();
-  steeringWheel.position.set(0, -0.315, -0.49);
-  steeringWheel.scale.setScalar(1.42);
+  steeringWheel.position.set(0, -0.33, -0.22);
+  steeringWheel.scale.setScalar(1.72);
   steeringWheel.rotation.x = -0.32;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.02, 14, 36), leatherMat);
   steeringWheel.add(rim);
@@ -479,7 +526,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
   // Red 12-o'clock centering stripe
   const tape = new THREE.Mesh(
     new THREE.TorusGeometry(0.185, 0.022, 8, 8, 0.18),
-    new THREE.MeshStandardMaterial({ color: 0xc22026, roughness: 0.5 })
+    new THREE.MeshStandardMaterial({ color: 0xf4c542, roughness: 0.42, metalness: 0.12 })
   );
   tape.rotation.z = Math.PI / 2 - 0.09;
   steeringWheel.add(tape);
@@ -632,6 +679,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     strobeOverlay,
     windshieldGlass,
     rpmLeds,
+    updateDashboard,
   };
 }
 
