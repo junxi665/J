@@ -1179,7 +1179,7 @@ export class MiasmaGameEngine {
         // hidden placeholder car rig. Use the measured rear bumper bounds.
         const finalBounds = new THREE.Box3().setFromObject(model);
         const rearZ = finalBounds.max.z + 0.035;
-        const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.17;
+        const exhaustY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.075;
         const rearWidth = finalBounds.max.x - finalBounds.min.x;
         const rearLampY = finalBounds.min.y + (finalBounds.max.y - finalBounds.min.y) * 0.34;
         model.traverse((node) => {
