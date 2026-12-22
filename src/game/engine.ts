@@ -1310,7 +1310,8 @@ export class MiasmaGameEngine {
     const isChase = this.cameraMode === 'chase';
     // The imported complete R35 model supplies both exterior and cabin geometry.
     // Keep it present in cockpit view so the real dashboard, seats and wheel surround the camera.
-    this.cockpit.group.visible = !isChase;
+    // The generic placeholder cockpit must never render over the imported R35 interior.
+    this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
     this.r35Model.visible = this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
@@ -1334,7 +1335,7 @@ export class MiasmaGameEngine {
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
       this.mainCamera.position.set(-0.24 + sx * 0.12, 0.42 + sy * 0.1, 0.10);
-      this.mainCamera.rotation.set(this.smoothedPitch + 0.012, -this.smoothedSteer * 0.018, latRoll + sz);
+      this.mainCamera.rotation.set(this.smoothedPitch + 0.055, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
