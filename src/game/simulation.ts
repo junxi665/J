@@ -41,12 +41,12 @@ const RIVAL_ROSTER: Array<{
   startS: number;
   startD: number;
 }> = [
-  // Staggered field: no three-car wall at one distance and no same-color clones.
-  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0x9b2928, accentColor: 0xff3038, startS: 24, startD: -4.6 },
-  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x245b91, accentColor: 0x45b9ff, startS: 44, startD: 0 },
-  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x47734a, accentColor: 0x8bdb70, startS: 64, startD: 4.6 },
-  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0xb16a25, accentColor: 0xffb347, startS: 84, startD: -3.0 },
-  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x674b8e, accentColor: 0xc59aff, startS: 104, startD: 3.0 },
+  // Close, staggered opening field: rivals stay inside the driver's forward sightline.
+  { id: 'r1', name: '腐骨衝鋒', aiRole: 'rammer', color: 0xb83232, accentColor: 0xff454b, startS: 20, startD: -1.8 },
+  { id: 'r2', name: '斷頭靈車', aiRole: 'blocker', color: 0x2678bd, accentColor: 0x55c8ff, startS: 34, startD: 1.8 },
+  { id: 'r3', name: '霧行獵犬', aiRole: 'speedster', color: 0x548d48, accentColor: 0xa3f078, startS: 50, startD: 0 },
+  { id: 'r4', name: '鏽刃狂徒', aiRole: 'rammer', color: 0xc17a2e, accentColor: 0xffc15c, startS: 68, startD: -2.8 },
+  { id: 'r5', name: '白骨魅影', aiRole: 'blocker', color: 0x7956a8, accentColor: 0xd4b0ff, startS: 88, startD: 2.8 },
 ];
 
 export function createEmptyInput(): InputState {
