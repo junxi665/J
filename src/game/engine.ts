@@ -869,9 +869,11 @@ export class MiasmaGameEngine {
 
   toggleCameraView(): CameraViewMode {
     this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
-    this.cockpit.group.visible = this.cameraMode === 'cockpit';
+    // Both camera modes render the exact same imported R35 GLB. The procedural
+    // cockpit is only a loading fallback; never mix it with the original car.
+    this.cockpit.group.visible = !this.r35Loaded && this.cameraMode === 'cockpit';
     this.playerCar.group.visible = !this.r35Loaded && this.cameraMode === 'chase';
-    this.r35Model.visible = this.r35Loaded && this.cameraMode === 'chase';
+    this.r35Model.visible = this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1134,8 +1136,10 @@ export class MiasmaGameEngine {
         }
 
         this.playerCar.group.visible = false;
-        this.r35Model.visible = this.cameraMode === 'chase';
         this.r35Loaded = true;
+        this.cockpit.group.visible = false;
+        // Keep the source Nissan R35 mesh active in both chase and driver views.
+        this.r35Model.visible = true;
         console.info('[R35] GLB vehicle loaded', {
           dimensions: { x: size.x, y: size.y, z: size.z },
           scale,
@@ -1191,9 +1195,12 @@ export class MiasmaGameEngine {
     const sz = (Math.random() - 0.5) * 0.04 * shakeAmt;
 
     const isChase = this.cameraMode === 'chase';
-    this.cockpit.group.visible = !isChase;
+    // R35 is the only visible player-car asset in BOTH views. Keep the old
+    // procedural body/cockpit hidden once the GLB has loaded successfully.
+    this.cockpit.group.visible = !this.r35Loaded && !isChase;
     this.playerCar.group.visible =
-      isChase && (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
+      !this.r35Loaded && isChase && (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
+    this.r35Model.visible = this.r35Loaded && (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
 
     const aspect = this.mainCamera.aspect || 1.6;
     const isPortrait = aspect < 1.0;
@@ -1214,8 +1221,15 @@ export class MiasmaGameEngine {
       // camera, with a controlled downward pitch so the steering wheel, dashboard and
       // sculpted hood all remain visible instead of looking like a bare road camera.
       // Driver eye point sits just forward of the steering column; keep the windshield aperture dominant.
-      this.mainCamera.position.set(sx * 0.55, 0.14 + sy * 0.55, -0.02);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
+      if (this.r35Loaded) {
+        // Left-hand-drive Nissan GT-R R35 driver eye point, inside the imported
+        // cabin geometry (not the old synthetic dashboard). Local -Z is forward.
+        this.mainCamera.position.set(-0.31 + sx * 0.25, 0.94 + sy * 0.25, 0.16);
+        this.mainCamera.rotation.set(this.smoothedPitch - 0.105, -this.smoothedSteer * 0.018, latRoll + sz);
+      } else {
+        this.mainCamera.position.set(sx * 0.55, 0.14 + sy * 0.55, -0.02);
+        this.mainCamera.rotation.set(this.smoothedPitch - 0.16, -this.smoothedSteer * 0.018, latRoll + sz);
+      }
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
@@ -1227,7 +1241,7 @@ export class MiasmaGameEngine {
       this.mainCamera.updateProjectionMatrix();
     }
 
-    // Animate player widebody GT car: true wheel radius spin, front steering pivots, brake lights, exhaust flames & tire spray!
+    // Animate imported Nissan R35 wheel assemblies when available; retain procedural fallback only while GLB loads.
     if (this.r35Loaded) {
       for (const wh of this.r35Wheels) wh.rotation.z -= (p.speed / 0.36) * dt;
       for (const fp of this.r35FrontWheelPivots) fp.rotation.y = -this.smoothedSteer * 0.34;
