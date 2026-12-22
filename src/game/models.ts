@@ -1450,7 +1450,6 @@ export function buildRivalCar(
   mobileBody.position.set(0, 0.88, 0.02);
   mobileBody.renderOrder = 5;
   group.add(mobileBody);
-  hitMeshes.push(mobileBody);
 
   const mobileCanopy = new THREE.Mesh(
     new THREE.BoxGeometry(1.34, 0.58, 1.92),
