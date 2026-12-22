@@ -404,7 +404,7 @@ export function buildCockpit(textures: ProceduralTexturePack): CockpitRig {
     new THREE.MeshPhysicalMaterial({ color: 0x34404b, roughness: 0.12, metalness: 0.9, clearcoat: 1 })
   );
   rearMirrorGlass.position.set(0, 0.78, -0.748);
-  group.add(leftPillar, rightPillar, roofBrow, roofLiner, mirrorStem, rearMirror, rearMirrorGlass);
+  group.add(roofBrow, roofLiner, mirrorStem, rearMirror, rearMirrorGlass);
 
   // Subtle fender/door wing mirrors mounted squarely onto the outer lower A-pillar shoulder (zero floating gap)
   const sideMirrorGlassMat = new THREE.MeshPhysicalMaterial({
