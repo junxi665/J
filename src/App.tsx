@@ -30,12 +30,16 @@ export default function App() {
   const [editingControls, setEditingControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [pureView, setPureView] = useState(false);
+  const [frameRate, setFrameRate] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('miasma-frame-rate'));
+    return [30, 60, 90, 120].includes(saved) ? saved : 30;
+  });
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => document.removeEventListener('fullscreenchange', syncFullscreen);
-  }, []);
+  }, [frameRate]);
 
   const toggleFullscreen = async () => {
     try {
@@ -77,6 +81,7 @@ export default function App() {
       autostart,
       (mode) => setCameraMode(mode)
     );
+    engine.setFrameRate(frameRate);
     engineRef.current = engine;
 
     // Deterministic camera selection for the live screenshot workflow.
@@ -97,6 +102,12 @@ export default function App() {
       engineRef.current?.togglePause();
     }
     setEditingControls(true);
+  };
+
+  const handleFrameRateChange = (next: number) => {
+    setFrameRate(next);
+    localStorage.setItem('miasma-frame-rate', String(next));
+    engineRef.current?.setFrameRate(next);
   };
 
   const handleSaveLayout = (next: ControlLayoutMap) => {
@@ -171,6 +182,8 @@ export default function App() {
       {editingControls && (
         <ControlSettingsModal
           initialLayout={controlLayout}
+          frameRate={frameRate}
+          onFrameRateChange={handleFrameRateChange}
           onSave={handleSaveLayout}
           onClose={() => setEditingControls(false)}
         />
