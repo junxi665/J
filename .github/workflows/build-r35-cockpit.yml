@@ -36,13 +36,24 @@ jobs:
             'content':encoded,
             'branch':'main'
           }).encode()
-          req=urllib.request.Request(
-            'https://api.github.com/repos/junxi665/J/contents/public/R35_Cockpit.glb',
-            data=body, method='PUT',
-            headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],
-                     'Accept':'application/vnd.github+json',
-                     'X-GitHub-Api-Version':'2022-11-28',
-                     'Content-Type':'application/json'})
+          url='https://api.github.com/repos/junxi665/J/contents/public/R35_Cockpit.glb'
+          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],
+                   'Accept':'application/vnd.github+json',
+                   'X-GitHub-Api-Version':'2022-11-28',
+                   'Content-Type':'application/json'}
+          # Contents API requires the current blob SHA when replacing an existing asset.
+          try:
+            get_req=urllib.request.Request(url+'?ref=main',headers=headers)
+            with urllib.request.urlopen(get_req) as response:
+              existing=json.load(response)
+            body_obj=json.loads(body)
+            body_obj['sha']=existing['sha']
+            body=json.dumps(body_obj).encode()
+            print('Updating existing cockpit asset',existing['sha'])
+          except urllib.error.HTTPError as error:
+            if error.code != 404: raise
+            print('Creating new cockpit asset')
+          req=urllib.request.Request(url,data=body,method='PUT',headers=headers)
           with urllib.request.urlopen(req) as response:
             result=json.load(response)
             print('UPLOADED',result['content']['path'],result['commit']['sha'])
