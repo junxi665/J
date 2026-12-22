@@ -1274,13 +1274,13 @@ export class MiasmaGameEngine {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
       // Driver-eye camera sits inside the original R35 GLB cabin, not the legacy generated cockpit.
       // Keep the driver's left-side mirror in view while raising the eye above the dashboard.
-      this.mainCamera.position.set(-0.34 + sx * 0.25, 0.20 + sy * 0.16, 0.42);
+      this.mainCamera.position.set(-0.36 + sx * 0.18, 0.08 + sy * 0.12, 0.12);
       this.mainCamera.rotation.set(this.smoothedPitch - 0.045, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 72 : 72) : this.cameraMode === 'cockpit' ? 74 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 66 : 72) : this.cameraMode === 'cockpit' ? 68 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
