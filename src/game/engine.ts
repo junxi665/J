@@ -1232,9 +1232,9 @@ export class MiasmaGameEngine {
     } else {
       const latRoll = THREE.MathUtils.clamp(-p.lateralVel * 0.008 - this.smoothedSteer * 0.042, -0.09, 0.09);
       // Driver-eye camera sits inside the original R35 GLB cabin, not the legacy generated cockpit.
-      // Raise and advance the driver eye: clear the oversized dashboard and A-pillar while retaining the R35 cabin.
-      this.mainCamera.position.set(-0.28 + sx * 0.35, -0.02 + sy * 0.2, -0.22);
-      this.mainCamera.rotation.set(this.smoothedPitch - 0.10, -this.smoothedSteer * 0.018, latRoll + sz);
+      // Keep the driver's left-side mirror in view while raising the eye above the dashboard.
+      this.mainCamera.position.set(-0.34 + sx * 0.25, 0.12 + sy * 0.16, 0.08);
+      this.mainCamera.rotation.set(this.smoothedPitch - 0.06, -this.smoothedSteer * 0.018, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
@@ -1572,6 +1572,17 @@ export class MiasmaGameEngine {
         closestTailY = rw.y + 0.9;
         closestTailZ = rw.z - rw.sample.tz * 2.7;
       }
+    }
+
+    if (this.state.elapsedTime < 0.05) {
+      console.info('[R35] rival grid debug', this.state.rivals.map((r) => {
+        const rig = this.rivalRigs.get(r.id);
+        return {
+          id: r.id, s: Number(r.s.toFixed(2)), d: Number(r.d.toFixed(2)), alive: r.alive,
+          visible: rig?.group.visible,
+          position: rig ? [Number(rig.group.position.x.toFixed(2)), Number(rig.group.position.y.toFixed(2)), Number(rig.group.position.z.toFixed(2))] : null,
+        };
+      }));
     }
 
     if (closestAheadDist < Infinity) {
