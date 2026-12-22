@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { ControlSettingsModal } from './components/ControlSettingsModal';
-import { GameSettingsModal, type GraphicsQuality } from './components/GameSettingsModal';
 import {
   loadControlLayout,
   saveControlLayout,
@@ -29,17 +28,8 @@ export default function App() {
   const [cameraMode, setCameraMode] = useState<CameraViewMode>('chase');
   const [controlLayout, setControlLayout] = useState<ControlLayoutMap>(() => loadControlLayout());
   const [editingControls, setEditingControls] = useState(false);
-  const [editingGameSettings,setEditingGameSettings]=useState(false);
-  const [fps,setFps]=useState(0);
-  const [maxSupportedFps,setMaxSupportedFps]=useState(60);
-  const [showFps,setShowFps]=useState(()=>localStorage.getItem('miasma-show-fps')!=='false');
-  const [graphicsQuality,setGraphicsQuality]=useState<GraphicsQuality>(()=>{const v=localStorage.getItem('miasma-graphics-quality');return v==='low'||v==='medium'||v==='high'||v==='ultra'?v:'medium';});
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [pureView, setPureView] = useState(false);
-  const [frameRate, setFrameRate] = useState<number>(() => {
-    const saved = Number(localStorage.getItem('miasma-frame-rate'));
-    return [30, 60, 90, 120].includes(saved) ? saved : 30;
-  });
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -87,8 +77,6 @@ export default function App() {
       autostart,
       (mode) => setCameraMode(mode)
     );
-    engine.setFrameRate(frameRate);
-    engine.setGraphicsQuality(graphicsQuality);
     engineRef.current = engine;
 
     // Deterministic camera selection for the live screenshot workflow.
@@ -104,21 +92,11 @@ export default function App() {
     };
   }, []);
 
-  useEffect(()=>{let raf=0,n=0,last=performance.now();const step=(t:number)=>{n++;if(t-last>=1000){const hz=Math.round(n*1000/(t-last));setFps(hz);setMaxSupportedFps(hz>=105?120:hz>=75?90:hz>=48?60:30);n=0;last=t;}raf=requestAnimationFrame(step);};raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf);},[]);
-  const openGameSettings=()=>setEditingGameSettings(true);
-  const changeQuality=(v:GraphicsQuality)=>{setGraphicsQuality(v);localStorage.setItem('miasma-graphics-quality',v);engineRef.current?.setGraphicsQuality(v);};
-  const changeShowFps=(v:boolean)=>{setShowFps(v);localStorage.setItem('miasma-show-fps',String(v));};
   const openControlEditor = () => {
     if (hud.phase === 'playing') {
       engineRef.current?.togglePause();
     }
     setEditingControls(true);
-  };
-
-  const handleFrameRateChange = (next: number) => {
-    setFrameRate(next);
-    localStorage.setItem('miasma-frame-rate', String(next));
-    engineRef.current?.setFrameRate(next);
   };
 
   const handleSaveLayout = (next: ControlLayoutMap) => {
@@ -145,7 +123,7 @@ export default function App() {
         controlLayout={controlLayout}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
-        onOpenSettings={openGameSettings}
+        onOpenSettings={openControlEditor}
         onToggleCamera={() => engineRef.current?.toggleCameraView()}
         onManualReset={() => engineRef.current?.triggerManualResetFromUi()}
         onToggleMute={() => engineRef.current?.toggleMute()}
@@ -156,8 +134,6 @@ export default function App() {
         onSideswipe={(dir) => engineRef.current?.triggerSideswipeFromUi(dir)}
         onTouchControl={(key, active) => engineRef.current?.setTouchInput(key, active)}
         pureView={pureView}
-        fps={fps}
-        showFps={showFps}
       />
 
       {(hud.phase === 'playing' || hud.phase === 'paused') && (
@@ -193,7 +169,6 @@ export default function App() {
         onTitle={() => engineRef.current?.returnToTitle()}
       />
 
-      {editingGameSettings && <GameSettingsModal frameRate={frameRate} maxSupportedFps={maxSupportedFps} graphicsQuality={graphicsQuality} showFps={showFps} onFrameRateChange={handleFrameRateChange} onGraphicsQualityChange={changeQuality} onShowFpsChange={changeShowFps} onOpenControls={()=>{setEditingGameSettings(false);openControlEditor();}} onClose={()=>setEditingGameSettings(false)} />}
       {editingControls && (
         <ControlSettingsModal
           initialLayout={controlLayout}
