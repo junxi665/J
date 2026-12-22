@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-game-capture
+  group: live-game-capture-v2
   cancel-in-progress: false
 
 jobs:
