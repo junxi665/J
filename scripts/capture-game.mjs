@@ -47,11 +47,11 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
 
   const response = await page.goto(url.toString(), {
     waitUntil: 'domcontentloaded',
-    timeout: 90000,
+    timeout: 60000,
   });
   // Capture the actual launch grid, not a late frame after the opponents have spread out.
   // Wait for the uploaded R35 model to finish loading, then allow one second for the scene to settle.
-  await Promise.race([r35Loaded, page.waitForTimeout(25000)]);
+  await Promise.race([r35Loaded, page.waitForTimeout(15000)]);
   await page.waitForTimeout(1200);
 
   const canvasCount = await page.locator('canvas').count();
@@ -60,7 +60,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const screenshotPath = `${outputDir}/${name}.png`;
   // Drop any unresolved remote font faces so screenshot capture cannot wait on them.
   await page.evaluate(() => document.fonts.clear());
-  await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled', timeout: 90000 });
+  await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled', timeout: 45000 });
 
   const result = {
     name,
@@ -82,8 +82,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
 }
 
 try {
-  await capture('game-desktop-chase', { width: 1440, height: 900 }, false, 'chase');
-  await capture('game-desktop-cockpit', { width: 1440, height: 900 }, false, 'cockpit');
+  // Mobile-only validation: both phone orientations and both camera modes.
   await capture('game-mobile-landscape-chase', { width: 844, height: 390 }, true, 'chase');
   await capture('game-mobile-landscape-cockpit', { width: 844, height: 390 }, true, 'cockpit');
   await capture('game-mobile-portrait-chase', { width: 390, height: 844 }, true, 'chase');
