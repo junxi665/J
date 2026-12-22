@@ -156,8 +156,7 @@ for side in [-1,1]:
 
 # Slim windshield pillars and header, kept narrow to preserve the driver sightline.
 for side in [-1,1]:
-    bar_between("R35_A_Pillar_Inner",(side*0.90,0.98,-1.43),(side*0.84,1.52,0.10),0.012,leather)
-cube("R35_Windshield_Header",(0,1.52,-1.36),(1.38,0.035,0.075),leather,0.02)
+    bar_between("R35_A_Pillar_Inner",(side*0.90,0.98,-1.25),(side*0.90,1.50,-1.12),0.008,leather)
 
 # Interior rear-view mirror at upper center; reflective surface faces rearward (+Z)
 bar_between("R35_Rearview_Mirror_Stem",(0,1.36,-0.68),(0,1.31,-0.48),0.018,alloy)
