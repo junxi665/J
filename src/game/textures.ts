@@ -126,7 +126,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
 
   rctx.fillStyle = '#0d0e11';
   rctx.fillRect(0, 0, 1024, 512);
-  rrctx.fillStyle = '#dedede'; // matte coarse asphalt grit by default
+  rrctx.fillStyle = '#666666'; // consistent damp tarmac sheen, never standing-water puddles
   rrctx.fillRect(0, 0, 1024, 512);
   rbctx.fillStyle = '#808080';
   rbctx.fillRect(0, 0, 512, 256);
@@ -168,25 +168,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     rctx.fillRect(lx - 14, 0, 28, 512);
   }
 
-  // Irregular glossy wet rain puddles reflecting warm lamps & red taillights against matte aggregate
-  for (let i = 0; i < 36; i++) {
-    const px = 72 + rand() * 880;
-    const py = rand() * 512;
-    const pr = 30 + rand() * 72;
-    const pg = rrctx.createRadialGradient(px, py, 2, px, py, pr);
-    pg.addColorStop(0, 'rgba(24,24,24,0.96)');
-    pg.addColorStop(0.6, 'rgba(54,54,54,0.68)');
-    pg.addColorStop(1, 'rgba(210,210,210,0)');
-    rrctx.fillStyle = pg;
-    rrctx.beginPath();
-    rrctx.ellipse(px, py, pr * 0.65, pr * 1.35, 0, 0, Math.PI * 2);
-    rrctx.fill();
-
-    rctx.fillStyle = 'rgba(3, 4, 6, 0.56)';
-    rctx.beginPath();
-    rctx.ellipse(px, py, pr * 0.62, pr * 1.25, 0, 0, Math.PI * 2);
-    rctx.fill();
-  }
+  // No puddle decals: the road stays evenly clean and damp, with reflections from
+  // lighting only. Individual raindrop impacts are rendered as short-lived ripples.
 
   // Shoulder rumble strip grooves & damp concrete drainage edge
   rctx.fillStyle = 'rgba(18, 22, 26, 0.94)';
@@ -1056,16 +1039,27 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     img2.src = tokyoShinjukuPanoramaUrl;
   }
 
-  // 29. Fine wet-asphalt raindrop splash ripple + specular droplet glint
+  // 29. Crisp isolated raindrop impact mark: bright central pinprick + two fine
+  // concentric rings. Each mark expands and fades independently on clean asphalt.
   const [rsc, rsctx] = makeCanvas(128, 128);
-  const rsg = rsctx.createRadialGradient(64, 64, 24, 64, 64, 58);
-  rsg.addColorStop(0.0, 'rgba(215, 236, 255, 0)');
-  rsg.addColorStop(0.66, 'rgba(180, 218, 255, 0)');
-  rsg.addColorStop(0.8, 'rgba(225, 242, 255, 0.56)');
-  rsg.addColorStop(0.9, 'rgba(180, 218, 255, 0.14)');
-  rsg.addColorStop(1.0, 'rgba(215, 236, 255, 0)');
-  rsctx.fillStyle = rsg;
-  rsctx.fillRect(0, 0, 128, 128);
+  rsctx.clearRect(0, 0, 128, 128);
+  rsctx.save();
+  rsctx.translate(64, 64);
+  rsctx.strokeStyle = 'rgba(225, 241, 255, 0.92)';
+  rsctx.lineWidth = 2.4;
+  rsctx.beginPath();
+  rsctx.ellipse(0, 0, 16, 11, -0.18, 0, Math.PI * 2);
+  rsctx.stroke();
+  rsctx.strokeStyle = 'rgba(173, 211, 239, 0.62)';
+  rsctx.lineWidth = 1.6;
+  rsctx.beginPath();
+  rsctx.ellipse(0, 0, 29, 20, -0.18, 0, Math.PI * 2);
+  rsctx.stroke();
+  rsctx.fillStyle = 'rgba(238, 248, 255, 0.96)';
+  rsctx.beginPath();
+  rsctx.ellipse(-2, -1, 3.4, 2.3, -0.18, 0, Math.PI * 2);
+  rsctx.fill();
+  rsctx.restore();
   const rainSplashMap = new THREE.CanvasTexture(rsc);
   rainSplashMap.colorSpace = THREE.SRGBColorSpace;
 
