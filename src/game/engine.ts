@@ -1202,26 +1202,27 @@ export class MiasmaGameEngine {
           rearGlow.position.set(side * rearWidth * 0.28, rearLampY, rearZ + 0.16);
           this.r35Model.add(rearGlow);
         }
-        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.28;
-        const coneGeo = new THREE.ConeGeometry(0.115, 0.62, 12);
+        const exhaustX = (finalBounds.max.x - finalBounds.min.x) * 0.31;
+        // Two larger, distinct jets aligned with the R35's twin rear exhaust outlets.
+        const coneGeo = new THREE.ConeGeometry(0.17, 0.92, 16);
         coneGeo.rotateX(Math.PI / 2);
-        const coreGeo = new THREE.ConeGeometry(0.062, 0.44, 10);
+        const coreGeo = new THREE.ConeGeometry(0.085, 0.66, 14);
         coreGeo.rotateX(Math.PI / 2);
-        for (const x of [-exhaustX, -exhaustX * 0.72, exhaustX * 0.72, exhaustX]) {
+        for (const x of [-exhaustX, exhaustX]) {
           const flame = new THREE.Group();
           flame.name = 'R35_Exhaust_Flame';
-          flame.position.set(x, exhaustY, rearZ);
+          flame.position.set(x, exhaustY, rearZ + 0.025);
           flame.visible = false;
           const outer = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
-            color: 0xff4b0b, transparent: true, opacity: 0.9,
+            color: 0xff4b0b, transparent: true, opacity: 0.98,
             blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
           }));
           const inner = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({
-            color: 0xffdf8a, transparent: true, opacity: 0.96,
+            color: 0xffdf8a, transparent: true, opacity: 1,
             blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
           }));
-          outer.position.z = 0.29;
-          inner.position.z = 0.23;
+          outer.position.z = 0.43;
+          inner.position.z = 0.34;
           flame.add(outer, inner);
           this.r35Model.add(flame);
           this.r35ExhaustFlames.push(flame);
