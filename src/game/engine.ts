@@ -1044,7 +1044,13 @@ export class MiasmaGameEngine {
       (gltf) => {
         const model = gltf.scene;
         model.name = 'R35_Cockpit_Interior';
+        // Bring the R35 steering rim and spoke assembly slightly toward the driver
+        // so the real wheel remains visible above the mobile HUD in both orientations.
         model.traverse((node) => {
+          if (/^R35_Steering_(Wheel|Spoke|Button_Pod)/.test(node.name)) {
+            node.position.y += 0.08;
+            node.position.z += 0.15;
+          }
           if (!(node instanceof THREE.Mesh)) return;
           node.castShadow = false;
           node.receiveShadow = false;
@@ -1370,8 +1376,8 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.36 + sx * 0.06, 0.18 + sy * 0.05, 0.10);
-      this.mainCamera.rotation.set(this.smoothedPitch + 0.095, -this.smoothedSteer * 0.012, latRoll + sz);
+      this.mainCamera.position.set(-0.36 + sx * 0.06, 0.38 + sy * 0.05, 0.34);
+      this.mainCamera.rotation.set(this.smoothedPitch + 0.08, -this.smoothedSteer * 0.012, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
