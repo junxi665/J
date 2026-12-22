@@ -330,8 +330,6 @@ export function buildModularTokyoSkyline(
     const frames = new THREE.InstancedMesh(frameGeo, frameMat, windowFrameMatrices.length);
     windowFrameMatrices.forEach((m, idx) => frames.setMatrixAt(idx, m));
     frames.computeBoundingSphere();
-    cityGroup.add(frames);
-
     const glassGeo = new THREE.BoxGeometry(0.72, 1.12, 0.045);
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x8fb3cf,
