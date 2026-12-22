@@ -1364,6 +1364,8 @@ export interface RivalRig {
   wheels: THREE.Group[];
   hitMeshes: THREE.Mesh[];
   telegraphLights: THREE.Mesh[];
+  tailLightMaterial: THREE.MeshBasicMaterial;
+  exhaustFlames: THREE.Group[];
 }
 
 export function buildRivalCar(
@@ -1373,15 +1375,15 @@ export function buildRivalCar(
   textures: ProceduralTexturePack
 ): RivalRig {
   const group = new THREE.Group();
+  // Keep each rival's paint readable at phone scale: a dark carbon overlay was
+  // crushing the distinct roster colors into nearly identical black silhouettes.
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    map: textures.carbonWeaveMap,
-    roughnessMap: textures.carPaintRough,
     color,
-    roughness: 0.2,
-    metalness: 0.84,
+    roughness: 0.27,
+    metalness: 0.58,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.07,
-    envMapIntensity: 1.45,
+    clearcoatRoughness: 0.11,
+    envMapIntensity: 1.2,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0x13171d,
@@ -1449,12 +1451,28 @@ export function buildRivalCar(
   const exGeo = new THREE.CylinderGeometry(0.056, 0.056, 0.26, 12).rotateX(Math.PI / 2);
   const boreGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.04, 10).rotateX(Math.PI / 2);
   const boreMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
+  const exhaustFlames: THREE.Group[] = [];
+  const exhaustFlameGeo = new THREE.PlaneGeometry(0.16, 0.52);
+  exhaustFlameGeo.translate(0, 0.26, 0);
+  exhaustFlameGeo.rotateX(Math.PI / 2);
   for (const ex of [-0.66, -0.5, 0.5, 0.66]) {
     const tip = new THREE.Mesh(exGeo, chromeMat);
     tip.position.set(ex, 0.34, 2.43);
     const bore = new THREE.Mesh(boreGeo, boreMat);
     bore.position.set(ex, 0.34, 2.55);
-    group.add(tip, bore);
+    const flameMat = new THREE.MeshBasicMaterial({
+      map: textures.exhaustFlameMap, color: 0xff9b33, transparent: true,
+      opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const flame = new THREE.Group();
+    flame.position.set(ex, 0.34, 2.57);
+    flame.visible = false;
+    flame.add(new THREE.Mesh(exhaustFlameGeo, flameMat));
+    const cross = new THREE.Mesh(exhaustFlameGeo, flameMat);
+    cross.rotation.z = Math.PI / 2;
+    flame.add(cross);
+    exhaustFlames.push(flame);
+    group.add(tip, bore, flame);
   }
 
   const plate = new THREE.Mesh(
@@ -1469,7 +1487,7 @@ export function buildRivalCar(
   tailHousing.position.set(0, 0.84, 2.41);
   group.add(tailHousing);
 
-  const tailMat = new THREE.MeshBasicMaterial({ color: accentColor });
+  const tailMat = new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false });
   const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.036, 0.05), tailMat);
   tailBar.position.set(0, 0.84, 2.435);
   group.add(tailBar);
@@ -1620,7 +1638,7 @@ export function buildRivalCar(
   beacon.position.set(0, role === 'blocker' ? 1.72 : 1.38, 0.15);
   group.add(beacon);
 
-  return { group, wheels, hitMeshes, telegraphLights: [beacon, headL, headR] };
+  return { group, wheels, hitMeshes, telegraphLights: [beacon, headL, headR], tailLightMaterial: tailMat, exhaustFlames };
 }
 
 // Sculpted terrifying realistic corpse-clinger monster (zero box torso or cartoon red balls!)
@@ -2197,12 +2215,12 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   const roadMat = new THREE.MeshStandardMaterial({
     map: textures.roadMap,
     bumpMap: textures.roadBump,
-    bumpScale: 0.42,
+    bumpScale: 0.055,
     roughnessMap: textures.roadRough,
-    color: 0x26292e,
-    roughness: 0.88,
-    metalness: 0.04,
-    envMapIntensity: 0.48,
+    color: 0x17191d,
+    roughness: 0.38,
+    metalness: 0.08,
+    envMapIntensity: 0.72,
   });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
   roadMesh.receiveShadow = true;
