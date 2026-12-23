@@ -108,6 +108,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
 
   let settingsUiCheck = null;
   let settingsScreenshot = null;
+  let controlEditorCheck = null;
+  let controlEditorScreenshot = null;
   if (name === 'game-mobile-landscape-chase') {
     const settingsButton = page.locator('button[aria-label="遊戲設定"]');
     await settingsButton.click({ timeout: 10000 });
@@ -131,6 +133,20 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     const capabilityMatches = JSON.stringify(availableFps) === JSON.stringify(expectedFps);
     settingsUiCheck = { optionCount, availableFps, expectedFps, measuredRefreshRate, optionChecks, capabilityMatches, pass: capabilityMatches && optionChecks.every(check => check.pass) };
     await page.locator('button[aria-label="關閉設定"]').click();
+    await page.locator('button[aria-label="按鍵設定"]').click();
+    const editorControls = page.locator('button[aria-label^="調整"]');
+    await page.locator('text=自訂觸控按鍵').waitFor({ state: 'visible', timeout: 10000 });
+    const editorControlCount = await editorControls.count();
+    controlEditorScreenshot = `${outputDir}/game-mobile-controls-editor.png`;
+    await page.screenshot({ path: controlEditorScreenshot, fullPage: false, animations: 'disabled', timeout: 45000 });
+    controlEditorCheck = {
+      editorControlCount,
+      expectedControlCount: 10,
+      toolbarVisible: await page.getByRole('button', { name: '儲存' }).isVisible(),
+      resetVisible: await page.getByRole('button', { name: '重置' }).isVisible(),
+      pass: editorControlCount === 10 && await page.getByRole('button', { name: '儲存' }).isVisible() && await page.getByRole('button', { name: '重置' }).isVisible(),
+    };
+    await page.getByRole('button', { name: '取消' }).click();
   }
 
   const result = {
@@ -145,6 +161,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     visualMetrics,
     settingsUiCheck,
     settingsScreenshot,
+    controlEditorCheck,
+    controlEditorScreenshot,
     consoleErrors,
     pageErrors,
     r35AssetResponses,
