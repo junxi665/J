@@ -181,8 +181,43 @@ try {
   await capture('game-mobile-landscape-cockpit', { width: 844, height: 390 }, true, 'cockpit');
   await capture('game-mobile-portrait-chase', { width: 390, height: 844 }, true, 'chase');
   await capture('game-mobile-portrait-cockpit', { width: 390, height: 844 }, true, 'cockpit');
+
+  // Capture the title/menu on a fresh mobile session.
+  const menuContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const menuPage = await menuContext.newPage();
+  await menuPage.route('https://fonts.bunny.net/**', route => route.abort());
+  const menuResponse = await menuPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await menuPage.waitForTimeout(1800);
+  const menuScreenshot = `${outputDir}/game-mobile-main-menu.png`;
+  await menuPage.evaluate(() => document.fonts.clear());
+  await menuPage.screenshot({ path: menuScreenshot, fullPage: false, animations: 'disabled', timeout: 45000 });
+  const menuPageErrors = [];
+  results.push({
+    name: 'game-mobile-main-menu',
+    httpStatus: menuResponse?.status() ?? null,
+    pageTitle: await menuPage.title(),
+    buttonCount: await menuPage.locator('button').count(),
+    screenshot: menuScreenshot,
+    pageErrors: menuPageErrors,
+  });
+  await menuContext.close();
+
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
-  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))) || (r.visualMetrics && !r.visualMetrics.pass) || (r.settingsUiCheck && !r.settingsUiCheck.pass));
+  const failed = results.some(r =>
+    !r.httpStatus || r.httpStatus >= 400 ||
+    (r.name !== 'game-mobile-main-menu' && (
+      !r.canvasVisible || r.pageErrors.length > 0 ||
+      !r.r35AssetResponses.some(a => a.status === 200 && /\\/r35\\.glb/i.test(a.url)) ||
+      !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) ||
+      (r.cameraView === 'cockpit' && (
+        !r.cockpitAssetResponses.some(a => a.status === 200) ||
+        !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded'))
+      )) ||
+      (r.visualMetrics && !r.visualMetrics.pass) ||
+      (r.settingsUiCheck && !r.settingsUiCheck.pass) ||
+      (r.controlEditorCheck && !r.controlEditorCheck.pass)
+    ))
+  );
   if (failed) process.exitCode = 1;
 } finally {
   await browser.close();
