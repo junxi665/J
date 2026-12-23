@@ -130,7 +130,7 @@ try {
   await capture('game-mobile-portrait-chase', { width: 390, height: 844 }, true, 'chase');
   await capture('game-mobile-portrait-cockpit', { width: 390, height: 844 }, true, 'cockpit');
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
-  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\\/r35\\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))) || (r.visualMetrics && !r.visualMetrics.pass));
+  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))) || (r.visualMetrics && !r.visualMetrics.pass));
   if (failed) process.exitCode = 1;
 } finally {
   await browser.close();
