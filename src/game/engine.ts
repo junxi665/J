@@ -187,6 +187,9 @@ export class MiasmaGameEngine {
     this.onCameraModeChange = onCameraModeChange;
     const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.isMobileDevice = coarsePointer || (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 900);
+    // Keep vehicle physics at 60 Hz, but render at 30 Hz on phones to reduce
+    // GPU load and thermal pressure while retaining deterministic handling.
+    this.frameIntervalMs = this.isMobileDevice ? 1000 / 30 : 1000 / 60;
 
     this.initRenderer();
     this.initScene();
@@ -228,7 +231,7 @@ export class MiasmaGameEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.52;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : this.isMobileDevice ? Math.min(window.devicePixelRatio || 1, 1.0) : Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : this.isMobileDevice ? Math.min(window.devicePixelRatio || 1, 0.9) : Math.min(window.devicePixelRatio || 1, 1.25));
     // Mobile devices use a lower thermal-load profile: no real-time shadow maps.
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -421,7 +424,7 @@ export class MiasmaGameEngine {
 
 
     // World-space vertical storm raindrops falling straight down (-Y) and splashing on road impact!
-    const rainCount = 260;
+    const rainCount = this.isMobileDevice ? 90 : 180;
     const rainGeo = new THREE.BoxGeometry(0.012, 1.35, 0.012);
     const rainMat = new THREE.MeshBasicMaterial({
       color: 0xc2dbf2,
@@ -448,7 +451,7 @@ export class MiasmaGameEngine {
     this.scene.add(this.rainMesh);
 
     // Wet asphalt raindrop collision splash ripples spawned precisely where raindrops strike asphalt
-    const splashCount = 96;
+    const splashCount = this.isMobileDevice ? 32 : 64;
     const splashGeo = new THREE.PlaneGeometry(0.62, 0.62);
     splashGeo.rotateX(-Math.PI / 2);
     const splashMat = new THREE.MeshBasicMaterial({
@@ -1887,13 +1890,12 @@ export class MiasmaGameEngine {
   private tick = (): void => {
     if (this.disposed) return;
     const now = performance.now();
-    // Internal 60 Hz pacing limits mobile thermal load; no user-facing FPS cap setting.
+    // Internal render pacing is adaptive by device class; no user-facing FPS control.
     if (now - this.lastTime < this.frameIntervalMs) {
       this.frameId = requestAnimationFrame(this.tick);
       return;
     }
-    // Fixed-step vehicle physics prevents steering/collision jitter when mobile
-    // browsers briefly miss a frame at high speed. Rendering remains refresh-rate driven.
+    // Fixed-step vehicle physics remains 60 Hz even when mobile rendering is 30 Hz.
     const rawDt = Math.min(0.12, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
     const fixedStep = 1 / 60;
