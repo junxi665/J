@@ -1068,7 +1068,9 @@ export class MiasmaGameEngine {
 
         // This dedicated asset is already authored at vehicle scale. Align its
         // cabin floor to the same vehicle origin used by the exterior R35 GLB.
-        root.rotation.y = Math.PI;
+        // The dedicated cockpit asset is authored facing -Z, matching the game camera.
+        // Unlike the full exterior GLB, it must not be rotated by 180 degrees.
+        root.rotation.y = 0;
         root.scale.setScalar(1);
         root.updateMatrixWorld(true);
         const alignedBounds = new THREE.Box3().setFromObject(root);
