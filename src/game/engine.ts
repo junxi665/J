@@ -1054,7 +1054,7 @@ export class MiasmaGameEngine {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(
-      '/R35_Cockpit.glb?v=ec30fc67bdc1fb965794e0bf995cc65dd361365758d5614bddfe8230fdf18475',
+      `${import.meta.env.BASE_URL}R35_Cockpit.glb?v=ec30fc67bdc1fb965794e0bf995cc65dd361365758d5614bddfe8230fdf18475`,
       (gltf) => {
         const root = gltf.scene;
         root.updateMatrixWorld(true);
@@ -1176,7 +1176,7 @@ export class MiasmaGameEngine {
     // Register the decoder before load() or GLTFLoader rejects the vehicle asset.
     loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(
-      '/R35.glb?v=1ca64a4bb41ede176ae1ad4d6239ddc0326f784db794448d5f703e950e736280',
+      `${import.meta.env.BASE_URL}R35.glb?v=1ca64a4bb41ede176ae1ad4d6239ddc0326f784db794448d5f703e950e736280`,
       (gltf) => {
         const model = gltf.scene;
         model.name = 'R35_Player_Vehicle';
