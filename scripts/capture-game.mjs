@@ -31,7 +31,7 @@ function measureForwardView(png, cameraView, viewport) {
     meanLuminance: Number(meanLuminance.toFixed(2)),
     luminanceStdDev: Number(luminanceStdDev.toFixed(2)),
     darkPixelRatio: Number(darkPixelRatio.toFixed(4)),
-    pass: meanLuminance >= 5 && luminanceStdDev >= 8 && darkPixelRatio <= 0.92,
+    pass: meanLuminance >= 5 && luminanceStdDev >= 8 && darkPixelRatio <= 0.55,
   };
 }
 

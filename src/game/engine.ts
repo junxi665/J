@@ -1449,11 +1449,11 @@ export class MiasmaGameEngine {
       // the narrower horizontal field of view otherwise lets the bonnet dominate.
       this.mainCamera.position.set(
         (isPortrait ? -0.20 : -0.36) + sx * 0.06,
-        (isPortrait ? -0.05 : -0.18) + sy * 0.05,
-        isPortrait ? 0.35 : 0.45
+        (isPortrait ? -0.18 : -0.18) + sy * 0.05,
+        isPortrait ? 0.12 : 0.35
       );
       this.mainCamera.rotation.set(
-        this.smoothedPitch + (isPortrait ? 0.10 : 0.08),
+        this.smoothedPitch + (isPortrait ? -0.04 : 0.02),
         -this.smoothedSteer * 0.012,
         latRoll + sz
       );
