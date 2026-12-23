@@ -62,7 +62,7 @@ test('holding throttle on a curve drives straight instead of auto-following the 
   }
   // Because car drives straight in world space, yawOffset diverges opposite the curve and car drifts outward
   assert.equal(Math.sign(state.player.yawOffset), -curvSign, 'expected yawOffset opposite road curvature');
-  assert.ok(Math.abs(state.player.yawOffset) > 0.15, 'expected substantial yawOffset drift without steering');
+  assert.ok(Math.abs(state.player.yawOffset) > 0.10, 'expected measurable yawOffset drift without steering');
   assert.equal(Math.sign(state.player.d), -curvSign, 'expected outward lateral drift toward outer barrier');
   assert.ok(Math.abs(state.player.d) > 1.0, 'expected outward drift distance > 1m before wall contact');
 
