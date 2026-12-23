@@ -1418,9 +1418,11 @@ export class MiasmaGameEngine {
     // The imported complete R35 model supplies both exterior and cabin geometry.
     // Keep it present in cockpit view so the real dashboard, seats and wheel surround the camera.
     // The generic placeholder cockpit must never render over the imported R35 interior.
-    this.cockpit.group.visible = false;
+    // Show the compact fallback dashboard only while the imported cabin is unavailable.
+    this.cockpit.group.visible = !isChase && !this.r35CockpitLoaded;
     this.playerCar.group.visible = false;
-    this.r35Model.visible = (isChase || !this.r35CockpitLoaded) && this.r35Loaded &&
+    // The exterior shell must never be drawn from the driver's eye point.
+    this.r35Model.visible = isChase && this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
     this.r35CockpitInterior.visible = !isChase && this.r35CockpitLoaded;
 
