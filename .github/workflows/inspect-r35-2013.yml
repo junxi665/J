@@ -6,6 +6,7 @@ on:
     paths:
       - '2013_nissan_gt-r_black_edition_coupe.glb'
       - '.github/workflows/inspect-r35-2013.yml'
+      - 'src/game/engine.ts'
 permissions:
   contents: read
 jobs:
