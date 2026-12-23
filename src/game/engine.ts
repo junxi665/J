@@ -228,9 +228,9 @@ export class MiasmaGameEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.52;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : this.isMobileDevice ? Math.min(window.devicePixelRatio || 1, 1.35) : Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : this.isMobileDevice ? Math.min(window.devicePixelRatio || 1, 1.0) : Math.min(window.devicePixelRatio || 1, 1.5));
     // Mobile devices use a lower thermal-load profile: no real-time shadow maps.
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isMobileDevice;
+    this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = true;
 
