@@ -106,6 +106,20 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   await page.keyboard.up('ShiftLeft');
   await page.keyboard.up('ArrowUp');
 
+  let settingsUiCheck = null;
+  if (name === 'game-mobile-landscape-chase') {
+    const settingsButton = page.locator('button[aria-label="遊戲設定"]');
+    await settingsButton.click({ timeout: 10000 });
+    const fpsOptions = page.locator('[data-testid^="fps-option-"]');
+    await page.locator('[data-testid="current-fps"]').waitFor({ state: 'visible', timeout: 10000 });
+    const optionCount = await fpsOptions.count();
+    await page.locator('[data-testid="fps-option-60"]').click();
+    const currentFps = await page.locator('[data-testid="current-fps"]').innerText();
+    const selected60 = await page.locator('[data-testid="fps-option-60"]').getAttribute('aria-pressed');
+    settingsUiCheck = { optionCount, currentFps, selected60, pass: optionCount === 4 && currentFps.includes('60') && selected60 === 'true' };
+    await page.locator('button[aria-label="關閉設定"]').click();
+  }
+
   const result = {
     name,
     cameraView,
@@ -116,6 +130,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     canvasVisible,
     screenshot: screenshotPath,
     visualMetrics,
+    settingsUiCheck,
     consoleErrors,
     pageErrors,
     r35AssetResponses,
@@ -135,7 +150,7 @@ try {
   await capture('game-mobile-portrait-chase', { width: 390, height: 844 }, true, 'chase');
   await capture('game-mobile-portrait-cockpit', { width: 390, height: 844 }, true, 'cockpit');
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
-  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))) || (r.visualMetrics && !r.visualMetrics.pass));
+  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))) || (r.visualMetrics && !r.visualMetrics.pass) || (r.settingsUiCheck && !r.settingsUiCheck.pass));
   if (failed) process.exitCode = 1;
 } finally {
   await browser.close();
