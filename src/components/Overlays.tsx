@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, RotateCcw, SlidersHorizontal, Maximize2, Minimize2 } from 'lucide-react';
+import { ChevronRight, RotateCcw, SlidersHorizontal, Settings, Maximize2, Minimize2 } from 'lucide-react';
 import type { HudSnapshot } from '../game/types';
 import titleHeroUrl from '../assets/images/paigu_title_hero_1797856441859.jpg';
 
@@ -9,6 +9,7 @@ interface OverlaysProps {
   onToggleFullscreen: () => void;
   onStart: () => void;
   onOpenControls:()=>void;
+  onOpenSettings: () => void;
   onResume: () => void;
   onRestart: () => void;
   onTitle: () => void;
@@ -27,6 +28,7 @@ export function Overlays({
   onToggleFullscreen,
   onStart,
   onOpenControls,
+  onOpenSettings,
   onResume,
   onRestart,
   onTitle,
@@ -97,6 +99,18 @@ export function Overlays({
               <span>{isFullscreen ? '退出全螢幕' : '全螢幕'}</span>
             </button>
 
+            {/* Game settings */}
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              data-testid="settings-open"
+              className="flex h-[50px] w-[220px] cursor-pointer items-center justify-center gap-2 border border-white/22 bg-[#12161d]/95 px-6 font-display text-sm font-bold italic tracking-[0.18em] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_rgba(0,0,0,0.72)] transition-colors hover:border-amber-400/70 hover:bg-[#1a202b] hover:text-white sm:h-[58px] sm:w-[196px]"
+              style={{ clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)' }}
+            >
+              <Settings className="h-4 w-4 text-amber-400" />
+              <span>遊戲設定</span>
+            </button>
+
             {/* Secondary Button: Customize Controls */}
             <button
               type="button"
@@ -144,6 +158,14 @@ export function Overlays({
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
               按鍵設定
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              data-testid="settings-open"
+              className="cursor-pointer border border-white/18 bg-white/5 px-5 py-2.5 text-sm font-medium text-slate-100 hover:bg-white/10"
+            >
+              <Settings className="mr-1 inline h-3.5 w-3.5 text-amber-400" />遊戲設定
             </button>
             <button
               type="button"

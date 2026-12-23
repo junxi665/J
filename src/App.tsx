@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { ControlSettingsModal } from './components/ControlSettingsModal';
+import { GameSettingsModal, type TargetFps } from './components/GameSettingsModal';
 import {
   loadControlLayout,
   saveControlLayout,
@@ -27,6 +28,14 @@ export default function App() {
   const [cameraMode, setCameraMode] = useState<CameraViewMode>('chase');
   const [controlLayout, setControlLayout] = useState<ControlLayoutMap>(() => loadControlLayout());
   const [editingControls, setEditingControls] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [targetFps, setTargetFps] = useState<TargetFps>(() => {
+    if (typeof window === 'undefined') return 60;
+    const stored = Number(window.localStorage.getItem('j-target-fps'));
+    if ([30, 60, 90, 120].includes(stored)) return stored as TargetFps;
+    return window.matchMedia?.('(pointer: coarse)').matches ? 30 : 60;
+  });
+  const resumeAfterSettingsRef = useRef(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -56,6 +65,7 @@ export default function App() {
       autostart,
       (mode) => setCameraMode(mode)
     );
+    engine.setTargetFPS(targetFps);
     engineRef.current = engine;
     const captureView = new URLSearchParams(window.location.search).get('captureView');
     if (captureView === 'cockpit') engine.toggleCameraView();
@@ -77,6 +87,24 @@ export default function App() {
       engineRef.current = null;
     };
   }, []);
+
+  const openSettings = () => {
+    resumeAfterSettingsRef.current = hud.phase === 'playing';
+    if (resumeAfterSettingsRef.current) engineRef.current?.togglePause();
+    setShowSettings(true);
+  };
+
+  const closeSettings = () => {
+    setShowSettings(false);
+    if (resumeAfterSettingsRef.current) engineRef.current?.togglePause();
+    resumeAfterSettingsRef.current = false;
+  };
+
+  const handleTargetFpsChange = (fps: TargetFps) => {
+    setTargetFps(fps);
+    engineRef.current?.setTargetFPS(fps);
+    window.localStorage.setItem('j-target-fps', String(fps));
+  };
 
   const openControlEditor = () => {
     if (hud.phase === 'playing') {
@@ -107,6 +135,7 @@ export default function App() {
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
         onOpenControls={openControlEditor}
+        onOpenSettings={openSettings}
         onToggleCamera={() => engineRef.current?.toggleCameraView()}
         onManualReset={() => engineRef.current?.triggerManualResetFromUi()}
         onToggleMute={() => engineRef.current?.toggleMute()}
@@ -124,10 +153,19 @@ export default function App() {
         onToggleFullscreen={toggleFullscreen}
         onStart={handleStart}
         onOpenControls={openControlEditor}
+        onOpenSettings={openSettings}
         onResume={() => engineRef.current?.togglePause()}
         onRestart={() => engineRef.current?.restartGame()}
         onTitle={() => engineRef.current?.returnToTitle()}
       />
+
+      {showSettings && (
+        <GameSettingsModal
+          targetFps={targetFps}
+          onSelectFps={handleTargetFpsChange}
+          onClose={closeSettings}
+        />
+      )}
 
       {editingControls && (
         <ControlSettingsModal

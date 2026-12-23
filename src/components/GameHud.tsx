@@ -9,6 +9,7 @@ import {
   Flame,
   Sun,
   Settings,
+  SlidersHorizontal,
   Eye,
   Car,
   CornerUpLeft,
@@ -29,6 +30,7 @@ interface GameHudProps {
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onOpenControls: () => void;
+  onOpenSettings: () => void;
   onToggleCamera: () => void;
   onManualReset: () => void;
   onToggleMute: () => void;
@@ -56,6 +58,7 @@ export function GameHud({
   isFullscreen,
   onToggleFullscreen,
   onOpenControls,
+  onOpenSettings,
   onToggleCamera,
   onManualReset,
   onToggleMute,
@@ -304,6 +307,21 @@ export function GameHud({
               onOpenControls();
             }}
             aria-label="按鍵設定"
+            title="按鍵設定"
+            className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onOpenSettings();
+            }}
+            aria-label="遊戲設定"
+            title="遊戲設定"
+            data-testid="settings-open"
             className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
           >
             <Settings className="h-3.5 w-3.5" />
