@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronRight, RotateCcw, SlidersHorizontal, Maximize2, Minimize2 } from 'lucide-react';
 import type { HudSnapshot } from '../game/types';
+import titleHeroUrl from '../assets/images/paigu_title_hero_1797856441859.jpg';
 
 interface OverlaysProps {
   hud: HudSnapshot;
@@ -33,7 +34,8 @@ export function Overlays({
   if (hud.phase === 'title') {
     return (
       <div className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden bg-transparent text-[#f3f5f8]">
-        {/* Live 3D race scene remains visible behind the title menu. */}
+        {/* Original static cover artwork; the title page is no longer a live animated 3D scene. */}
+        <img src={titleHeroUrl} alt="排骨遊戲封面" className="pointer-events-none absolute inset-0 h-full w-full object-cover" draggable={false} />
 
         {/* Balanced cinematic scrims keeping the wet GT widebody vivid in the center while anchoring title & buttons */}
         <div
@@ -43,9 +45,6 @@ export function Overlays({
               'linear-gradient(180deg, rgba(4,6,10,0.82) 0%, rgba(4,6,10,0.38) 32%, rgba(4,6,10,0.12) 56%, rgba(4,6,10,0.84) 86%, rgba(4,6,10,0.95) 100%)',
           }}
         />
-
-        {/* Subtle rain streak motion overlay */}
-        <div className="menu-rain-layer pointer-events-none absolute inset-0 opacity-24" />
 
         {/* Clean empty spacer so title sits naturally above the car */}
         <div className="relative z-10 h-6 sm:h-10" />
@@ -75,7 +74,6 @@ export function Overlays({
                 clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)',
               }}
             >
-              <span className="menu-btn-sheen pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
               <span className="flex items-center gap-2.5">
                 <span className="h-5 w-1 bg-amber-300" />
                 <span className="font-display text-lg font-extrabold italic tracking-[0.22em] sm:text-xl">
