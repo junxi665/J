@@ -553,7 +553,7 @@ export function GameHud({
             aria-label="向左側撞"
             onClick={() => onSideswipe(-1)}
             style={ctrlStyle('sideswipeL')}
-            className="pointer-events-auto fixed flex h-8 w-[64px] items-center justify-center rounded-sm bg-gradient-to-b from-[#2f353d] to-[#171b20] text-[10px] font-bold tracking-wider text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_3px_8px_rgba(0,0,0,0.75)] active:brightness-125"
+            className="pointer-events-auto fixed flex h-11 w-[68px] items-center justify-center rounded-sm bg-gradient-to-b from-[#2f353d] to-[#171b20] text-[10px] font-bold tracking-wider text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_3px_8px_rgba(0,0,0,0.75)] active:brightness-125"
           >
             ◂ 側撞
           </button>
@@ -562,7 +562,7 @@ export function GameHud({
             aria-label="向右側撞"
             onClick={() => onSideswipe(1)}
             style={ctrlStyle('sideswipeR')}
-            className="pointer-events-auto fixed flex h-8 w-[64px] items-center justify-center rounded-sm bg-gradient-to-b from-[#2f353d] to-[#171b20] text-[10px] font-bold tracking-wider text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_3px_8px_rgba(0,0,0,0.75)] active:brightness-125"
+            className="pointer-events-auto fixed flex h-11 w-[68px] items-center justify-center rounded-sm bg-gradient-to-b from-[#2f353d] to-[#171b20] text-[10px] font-bold tracking-wider text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_3px_8px_rgba(0,0,0,0.75)] active:brightness-125"
           >
             側撞 ▸
           </button>
@@ -573,7 +573,7 @@ export function GameHud({
             aria-label="左轉"
             {...bindHold('left')}
             style={ctrlStyle('left')}
-            className={`pointer-events-auto fixed flex h-[64px] w-[58px] items-center justify-center rounded-l-xl rounded-r-md bg-gradient-to-b from-[#262b33] to-[#101317] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_rgba(0,0,0,0.85)] transition-[filter] duration-75 ${
+            className={`pointer-events-auto fixed flex h-[68px] w-[64px] items-center justify-center rounded-l-xl rounded-r-md bg-gradient-to-b from-[#262b33] to-[#101317] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_rgba(0,0,0,0.85)] transition-[filter] duration-75 ${
               pressed.left ? 'brightness-135' : ''
             }`}
           >
@@ -588,7 +588,7 @@ export function GameHud({
             aria-label="右轉"
             {...bindHold('right')}
             style={ctrlStyle('right')}
-            className={`pointer-events-auto fixed flex h-[74px] w-[66px] items-center justify-center rounded-r-xl rounded-l-md bg-gradient-to-b from-[#262b33] to-[#101317] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_rgba(0,0,0,0.85)] transition-[filter] duration-75 ${
+            className={`pointer-events-auto fixed flex h-[68px] w-[64px] items-center justify-center rounded-r-xl rounded-l-md bg-gradient-to-b from-[#262b33] to-[#101317] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_rgba(0,0,0,0.85)] transition-[filter] duration-75 ${
               pressed.right ? 'brightness-135' : ''
             }`}
           >
@@ -605,13 +605,13 @@ export function GameHud({
             disabled={hud.pulseCooldownPct > 0.02}
             onClick={onPulse}
             style={ctrlStyle('pulse')}
-            className={`pointer-events-auto fixed flex h-9 w-9 items-center justify-center rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_3px_10px_rgba(0,0,0,0.8)] ${
+            className={`pointer-events-auto fixed flex h-11 w-11 items-center justify-center rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_3px_10px_rgba(0,0,0,0.8)] ${
               hud.pulseCooldownPct > 0.02
                 ? 'bg-[#171a1f] text-slate-600'
                 : 'bg-gradient-to-b from-[#2f3640] to-[#14171c] text-amber-200 active:brightness-125'
             }`}
           >
-            <Sun className="h-4 w-4" />
+            <Sun className="h-5 w-5" />
           </button>
 
           {/* Weapon selector chip */}
@@ -620,7 +620,7 @@ export function GameHud({
             aria-label="切換武器"
             onClick={() => onSelectWeapon(hud.weapon === 'shotgun' ? 'mg' : 'shotgun')}
             style={ctrlStyle('weapon')}
-            className="pointer-events-auto fixed flex h-9 items-center gap-1.5 rounded-sm bg-gradient-to-b from-[#2c3138] to-[#13161a] px-2.5 font-mono-num text-[11px] font-bold text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_3px_10px_rgba(0,0,0,0.8)] active:brightness-125"
+            className="pointer-events-auto fixed flex h-11 min-w-[52px] items-center gap-1.5 rounded-sm bg-gradient-to-b from-[#2c3138] to-[#13161a] px-2.5 font-mono-num text-[11px] font-bold text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_3px_10px_rgba(0,0,0,0.8)] active:brightness-125"
           >
             <span className="text-slate-400">{hud.weapon === 'shotgun' ? '12G' : 'MG'}</span>
             <span>{hud.weapon === 'shotgun' ? hud.shotgunAmmo : hud.mgAmmo}</span>

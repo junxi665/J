@@ -1104,6 +1104,22 @@ export class MiasmaGameEngine {
           steeringAssembly.rotation.x = Math.PI / 2;
         }
 
+        // The mirror is centered on the windshield but sits too close to the
+        // driver's eye in portrait framing. Scale it down and lift it slightly.
+        const mirrorParts: THREE.Object3D[] = [];
+        root.traverse((node) => {
+          if (/^R35_Rearview_Mirror_/.test(node.name)) mirrorParts.push(node);
+        });
+        if (mirrorParts.length > 0) {
+          const mirrorAssembly = new THREE.Group();
+          mirrorAssembly.position.set(0, 1.46, -0.43);
+          root.add(mirrorAssembly);
+          root.updateMatrixWorld(true);
+          mirrorParts.forEach((part) => mirrorAssembly.attach(part));
+          mirrorAssembly.scale.setScalar(0.82);
+          mirrorAssembly.position.y += 0.12;
+        }
+
         let meshCount = 0;
         root.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
@@ -1466,7 +1482,7 @@ export class MiasmaGameEngine {
       // behind the steering wheel, and offset to the left-hand driving position.
       this.mainCamera.position.set(
         -0.36 + sx * 0.06,
-        -0.06 + sy * 0.05,
+        0.04 + sy * 0.05,
         isPortrait ? 0.55 : 0.22
       );
       this.mainCamera.rotation.set(
@@ -1478,7 +1494,7 @@ export class MiasmaGameEngine {
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 88 : 72) : this.cameraMode === 'cockpit' ? 78 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 96 : 72) : this.cameraMode === 'cockpit' ? 78 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
