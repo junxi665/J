@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages project-site path for https://junxi665.github.io/J/.
+    base: '/J/',
     plugins: [
       react(),
       tailwindcss(),
