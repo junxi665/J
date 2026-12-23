@@ -1067,6 +1067,7 @@ export class MiasmaGameEngine {
 
         const interiorName = 'grt_B:lod13_internal_0';
         const keepNames = new Set([
+          'grt_B:lod13',
           interiorName,
           'grt_B:lod10_window_0',
           'grt_B:lod18_glass_surr_0',
@@ -1075,9 +1076,11 @@ export class MiasmaGameEngine {
         let foundInterior = false;
         root.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
-          const keep = keepNames.has(node.name);
+          const meshIdentity = `${node.name || ''} ${node.geometry?.name || ''}`;
+          const isOriginalCabinMesh = /lod13/i.test(meshIdentity);
+          const keep = isOriginalCabinMesh || keepNames.has(node.name);
           node.visible = keep;
-          if (node.name === interiorName) foundInterior = true;
+          if (isOriginalCabinMesh) foundInterior = true;
           node.castShadow = false;
           node.receiveShadow = false;
           if (node.material) {
@@ -1097,7 +1100,9 @@ export class MiasmaGameEngine {
           }
         });
         if (!foundInterior) {
-          console.error('[R35 cockpit] Original interior mesh grt_B:lod13_internal_0 was not found.');
+          const meshNames: string[] = [];
+          root.traverse((node) => { if (node instanceof THREE.Mesh) meshNames.push(`${node.name} | ${node.geometry?.name || ''}`); });
+          console.error('[R35 cockpit] Original interior mesh was not found.', meshNames);
           return;
         }
 
