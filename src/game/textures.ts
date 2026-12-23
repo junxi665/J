@@ -134,46 +134,12 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   rbctx.fillStyle = '#808080';
   rbctx.fillRect(0, 0, 512, 256);
 
-  // Keep the asphalt visually continuous; no broad rut bands or slab-like patches.
-  // Faint slick dark oil-sheen ribbon down lane centers
-  for (const lx of [188, 420, 604, 836]) {
-    const og = rctx.createLinearGradient(lx - 14, 0, lx + 14, 0);
-    og.addColorStop(0, 'rgba(8, 10, 12, 0)');
-    og.addColorStop(0.5, 'rgba(6, 7, 9, 0.32)');
-    og.addColorStop(1, 'rgba(8, 10, 12, 0)');
-    rctx.fillStyle = og;
-    rctx.fillRect(lx - 14, 0, 28, 512);
-  }
-
-  // No puddle decals: the road stays evenly clean and damp, with reflections from
-  // lighting only. Individual raindrop impacts are rendered as short-lived ripples.
-
-  // Shoulder rumble strip grooves & damp concrete drainage edge
-  rctx.fillStyle = 'rgba(18, 22, 26, 0.94)';
-  rctx.fillRect(0, 0, 62, 512);
-  rctx.fillRect(962, 0, 62, 512);
-  for (let y = 0; y < 512; y += 22) {
-    rctx.fillStyle = 'rgba(4, 6, 8, 0.98)';
-    rctx.fillRect(10, y, 40, 10);
-    rctx.fillRect(974, y, 40, 10);
-    rbctx.fillStyle = '#202020';
-    rbctx.fillRect(5, y / 2, 20, 5);
-    rbctx.fillRect(487, y / 2, 20, 5);
-  }
-
-  // Crisp faded solid white highway shoulder lines
-  rctx.fillStyle = 'rgba(232, 238, 244, 0.84)';
-  rctx.fillRect(58, 0, 13, 512);
-  rctx.fillRect(953, 0, 13, 512);
-
-  // Double amber-yellow center divider (weathered tire patches)
-  for (let y = 0; y < 512; y += 4) {
-    const fade = 0.68 + Math.sin(y * 0.08) * 0.2;
-    rctx.fillStyle = `rgba(238, 174, 48, ${fade})`;
-    if (rand() > 0.06) rctx.fillRect(495, y, 13, 4);
-    if (rand() > 0.06) rctx.fillRect(517, y, 13, 4);
-  }
-
+  // A continuous asphalt field: no rumble-strip grooves, concrete shoulder bands,
+  // center double-yellow divider, or painted arrows baked into the surface.
+  // Lane and edge markings are kept subtle and separate from the asphalt grain.
+  rctx.fillStyle = 'rgba(232, 238, 244, 0.72)';
+  rctx.fillRect(58, 0, 9, 512);
+  rctx.fillRect(957, 0, 9, 512);
   // Side lane dashes
   rctx.fillStyle = 'rgba(218, 228, 238, 0.56)';
   for (let y = 14; y < 512; y += 128) {
