@@ -412,13 +412,14 @@ export class MiasmaGameEngine {
     this.playerCar.group.visible = false;
     this.r35Model.position.set(0, -1.27, 0);
     this.r35Model.visible = false;
-    this.r35CockpitInterior.position.set(0, -1.05, 0);
+    this.r35CockpitInterior.position.set(0, -1.27, 0);
     this.r35CockpitInterior.visible = false;
     this.playerRig.add(this.cockpit.group);
     this.playerRig.add(this.playerCar.group);
     this.playerRig.add(this.r35Model);
     this.playerRig.add(this.r35CockpitInterior);
     this.loadR35Vehicle();
+    this.loadR35CockpitInterior();
     this.playerRig.add(this.mainCamera);
     this.mainCamera.position.set(0, 1.05, 6.2);
 
@@ -870,7 +871,7 @@ export class MiasmaGameEngine {
     this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
     this.r35CockpitInterior.visible = this.cameraMode === 'cockpit' && this.r35CockpitLoaded;
-    this.r35Model.visible = this.r35Loaded;
+    this.r35Model.visible = this.cameraMode === 'chase' && this.r35Loaded;
     this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
@@ -1038,6 +1039,86 @@ export class MiasmaGameEngine {
     window.addEventListener('resize', this.handleResize);
   }
 
+
+  private loadR35CockpitInterior(): void {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.load(
+      '/R35_2013.glb?v=8437f5837a8a7c1a96a1d3b77bc9f21412556bb3dfa9acd01c157aae8f463382',
+      (gltf) => {
+        const root = gltf.scene;
+        root.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(root);
+        const size = bounds.getSize(new THREE.Vector3());
+        const horizontalLength = Math.max(size.x, size.z);
+        if (!Number.isFinite(horizontalLength) || horizontalLength < 0.001) {
+          console.error('[R35 cockpit] Original model has invalid bounds.');
+          return;
+        }
+
+        const scale = 4.9 / horizontalLength;
+        root.rotation.y = Math.PI;
+        root.scale.setScalar(scale);
+        const scaledBounds = new THREE.Box3().setFromObject(root);
+        const center = scaledBounds.getCenter(new THREE.Vector3());
+        root.position.x -= center.x;
+        root.position.y -= scaledBounds.min.y;
+        root.position.z -= center.z;
+
+        const interiorName = 'grt_B:lod13_internal_0';
+        const keepNames = new Set([
+          interiorName,
+          'grt_B:lod10_window_0',
+          'grt_B:lod18_glass_surr_0',
+          'grt_B:lod18_mirrors_0',
+        ]);
+        let foundInterior = false;
+        root.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          const keep = keepNames.has(node.name);
+          node.visible = keep;
+          if (node.name === interiorName) foundInterior = true;
+          node.castShadow = false;
+          node.receiveShadow = false;
+          if (node.material) {
+            const materials = Array.isArray(node.material) ? node.material : [node.material];
+            for (const material of materials) {
+              if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+                material.envMapIntensity = 0.45;
+                if (/window|glass/i.test(material.name || node.name)) {
+                  material.transparent = true;
+                  material.opacity = 0.18;
+                  material.depthWrite = false;
+                  material.side = THREE.DoubleSide;
+                  material.needsUpdate = true;
+                }
+              }
+            }
+          }
+        });
+        if (!foundInterior) {
+          console.error('[R35 cockpit] Original interior mesh grt_B:lod13_internal_0 was not found.');
+          return;
+        }
+
+        root.visible = true;
+        this.r35CockpitInterior.add(root);
+        this.r35CockpitLoaded = true;
+        this.r35CockpitInterior.visible = this.cameraMode === 'cockpit';
+        console.info('[R35 cockpit] Original imported interior loaded', {
+          asset: '2013_nissan_gt-r_black_edition_coupe.glb',
+          interiorMesh: interiorName,
+          scale,
+        });
+      },
+      undefined,
+      (error) => {
+        this.r35CockpitLoaded = false;
+        this.r35CockpitInterior.visible = false;
+        console.error('[R35 cockpit] Failed to load original imported interior.', error);
+      },
+    );
+  }
 
   private loadR35Vehicle(): void {
     const loader = new GLTFLoader();
@@ -1320,8 +1401,9 @@ export class MiasmaGameEngine {
     // The generic placeholder cockpit must never render over the imported R35 interior.
     this.cockpit.group.visible = false;
     this.playerCar.group.visible = false;
-    this.r35Model.visible = this.r35Loaded &&
+    this.r35Model.visible = isChase && this.r35Loaded &&
       (p.respawnShieldTimer <= 0 || Math.floor(this.state.elapsedTime * 16) % 2 === 0);
+    this.r35CockpitInterior.visible = !isChase && this.r35CockpitLoaded;
 
     const aspect = this.mainCamera.aspect || 1.6;
     const isPortrait = aspect < 1.0;
@@ -1341,7 +1423,8 @@ export class MiasmaGameEngine {
       // Driver-eye camera sits inside the imported 2013 R35 cabin.
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
-      this.mainCamera.position.set(-0.36 + sx * 0.06, 0.38 + sy * 0.05, 0.34);
+      // Eye line is aligned to the imported model's actual driver seat and wheel.
+      this.mainCamera.position.set(-0.36 + sx * 0.06, -0.18 + sy * 0.05, 0.18);
       this.mainCamera.rotation.set(this.smoothedPitch + 0.08, -this.smoothedSteer * 0.012, latRoll + sz);
     }
 
