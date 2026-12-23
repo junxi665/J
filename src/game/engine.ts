@@ -1435,13 +1435,13 @@ export class MiasmaGameEngine {
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
       // Eye line is aligned to the imported model's actual driver seat and wheel.
-      this.mainCamera.position.set(-0.36 + sx * 0.06, -0.18 + sy * 0.05, 0.45);
+      this.mainCamera.position.set(-0.36 + sx * 0.06, (isPortrait ? -0.10 : -0.18) + sy * 0.05, isPortrait ? 0.78 : 0.45);
       this.mainCamera.rotation.set(this.smoothedPitch + 0.08, -this.smoothedSteer * 0.012, latRoll + sz);
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 74 : 72) : this.cameraMode === 'cockpit' ? 72 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 78 : 72) : this.cameraMode === 'cockpit' ? 72 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
