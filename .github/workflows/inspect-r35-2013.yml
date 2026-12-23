@@ -38,6 +38,8 @@ jobs:
               'scenes':len(gltf.scenes or []),
               'nodes':len(gltf.nodes or []),
               'meshes':len(gltf.meshes or []),
+              'sceneBounds':scene.bounds.tolist() if scene.bounds is not None else None,
+              'sceneExtents':scene.extents.tolist() if scene.extents is not None else None,
               'materials':[m.name for m in (gltf.materials or [])],
               'nodeNames':[n.name for n in (gltf.nodes or []) if n.name],
               'meshNames':[m.name for m in (gltf.meshes or []) if m.name],
