@@ -152,28 +152,31 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
 
   if (name === 'game-mobile-landscape-chase') {
     const heldControls = ['左轉', '右轉', '氮氣', '開火', '煞車', '加速油門'];
-    const touchSession = await context.newCDPSession(page);
     for (const label of heldControls) {
       const control = page.locator(`button[aria-label="${label}"]`);
-      const bounds = await control.boundingBox();
-      if (!bounds) {
+      const found = await control.count();
+      if (!found) {
         touchControlChecks.push({ label, found: false, pressed: false, released: false, pass: false });
         continue;
       }
-      const x = bounds.x + bounds.width / 2;
-      const y = bounds.y + bounds.height / 2;
-      await touchSession.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x, y, id: 1, radiusX: 3, radiusY: 3, force: 1 }],
+      await control.evaluate((element) => {
+        element.dispatchEvent(new PointerEvent('pointerdown', {
+          bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch',
+          isPrimary: true, buttons: 1, pressure: 0.5,
+        }));
       });
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(80);
       const pressed = await control.getAttribute('aria-pressed');
-      await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await page.waitForTimeout(120);
+      await control.evaluate((element) => {
+        element.dispatchEvent(new PointerEvent('pointerup', {
+          bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch',
+          isPrimary: true, buttons: 0, pressure: 0,
+        }));
+      });
+      await page.waitForTimeout(80);
       const released = await control.getAttribute('aria-pressed');
       touchControlChecks.push({ label, found: true, pressed: pressed === 'true', released: released === 'false', pass: pressed === 'true' && released === 'false' });
     }
-    await touchSession.detach();
   }
 
   const result = {

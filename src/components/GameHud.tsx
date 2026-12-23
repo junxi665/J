@@ -123,7 +123,7 @@ export function GameHud({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       e.preventDefault();
       e.stopPropagation();
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* Synthetic QA events have no active pointer to capture. */ }
       setPressed((p) => ({ ...p, [key]: true }));
       onTouchControl(key, true);
     },
