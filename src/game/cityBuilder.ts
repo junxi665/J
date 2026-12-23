@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ProceduralTexturePack } from './textures';
 import { ROAD_HALF_WIDTH, TRACK_LENGTH, sampleTrack } from './track';
 
-export type BuildingArchetype = 'stepped' | 'residential' | 'octagonal' | 'midrise';
+export type BuildingArchetype = 'stepped' | 'residential' | 'octagonal' | 'midrise' | 'tapered' | 'twist';
 
 export interface ModularTowerSpec {
   x: number;
@@ -45,7 +45,7 @@ export function generateModularSkylineData(
     { count: 75, minOff: ROAD_HALF_WIDTH + 96, maxOff: ROAD_HALF_WIDTH + 168, minH: 82, maxH: 168, minW: 20, maxW: 38 },
   ];
 
-  const archetypes: BuildingArchetype[] = ['stepped', 'residential', 'octagonal', 'midrise'];
+  const archetypes: BuildingArchetype[] = ['stepped', 'residential', 'octagonal', 'midrise', 'tapered', 'twist'];
 
   for (let zIdx = 0; zIdx < zoneConfigs.length; zIdx++) {
     const zc = zoneConfigs[zIdx];
@@ -103,8 +103,8 @@ export function generateModularSkylineData(
         shade: 0.68 + rand() * 0.3,
         facadeIdx,
         archetype,
-        hasCrownTrim: archetype === 'stepped' || archetype === 'octagonal' || rand() > 0.45,
-        hasSpire: (archetype === 'stepped' || archetype === 'octagonal') && h > 72 && rand() > 0.35,
+        hasCrownTrim: archetype === 'stepped' || archetype === 'octagonal' || archetype === 'tapered' || archetype === 'twist' || rand() > 0.45,
+        hasSpire: (archetype === 'stepped' || archetype === 'octagonal' || archetype === 'tapered' || archetype === 'twist') && h > 72 && rand() > 0.35,
         hasBeacon: h > 56 && rand() > 0.25,
       });
     }
@@ -187,6 +187,29 @@ export function buildModularTokyoSkyline(
       const hPent = b.h * 0.14;
       pushBox(b.facadeIdx, b.x, b.y, b.z, b.yaw, b.w * 0.82, hMain, b.d * 0.68, b.shade);
       pushBox(b.facadeIdx, b.x, b.y + hMain, b.z, b.yaw, b.w * 0.48, hPent, b.d * 0.44, b.shade * 0.9);
+    } else if (b.archetype === 'tapered') {
+      // Broad commercial podium with a visibly narrower upper tower.
+      const podiumH = b.h * 0.2;
+      pushBox(b.facadeIdx, b.x, b.y, b.z, b.yaw, b.w * 1.08, podiumH, b.d * 1.08, b.shade * 0.88);
+      pushBox(b.facadeIdx, b.x, b.y + podiumH, b.z, b.yaw, b.w * 0.72, b.h - podiumH, b.d * 0.72, b.shade);
+    } else if (b.archetype === 'twist') {
+      // Four stacked setbacks with a small progressive yaw change, creating a
+      // distinct twisting silhouette without introducing expensive mesh geometry.
+      const tierH = b.h * 0.25;
+      for (let tier = 0; tier < 4; tier++) {
+        const scale = 1 - tier * 0.075;
+        pushBox(
+          b.facadeIdx,
+          b.x,
+          b.y + tier * tierH,
+          b.z,
+          b.yaw + tier * 0.055,
+          b.w * scale,
+          tierH,
+          b.d * scale,
+          b.shade * (1 - tier * 0.035)
+        );
+      }
     } else {
       // Asymmetric Shibuya/Shinjuku commercial block with side annex wing
       const hMain = b.h;

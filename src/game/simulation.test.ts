@@ -261,7 +261,7 @@ test('modular Tokyo skyline generates varied non-clipping building archetypes an
 
   const archetypes = new Set(specs.map((s) => s.archetype));
   const facades = new Set(specs.map((s) => s.facadeIdx));
-  assert.ok(archetypes.size >= 3, `expected >= 3 distinct archetypes, got ${archetypes.size}`);
+  assert.ok(archetypes.size >= 5, `expected >= 5 distinct archetypes, got ${archetypes.size}`);
   assert.equal(facades.size, 3, 'expected all 3 facade texture pools to be populated');
 
   let minH = Infinity;
