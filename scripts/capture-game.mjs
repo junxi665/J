@@ -143,8 +143,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
       editorControlCount,
       expectedControlCount: 10,
       toolbarVisible: await page.getByRole('button', { name: '儲存' }).isVisible(),
-      resetVisible: await page.getByRole('button', { name: '重置' }).isVisible(),
-      pass: editorControlCount === 10 && await page.getByRole('button', { name: '儲存' }).isVisible() && await page.getByRole('button', { name: '重置' }).isVisible(),
+      resetVisible: await page.getByRole('button', { name: '重置', exact: true }).isVisible(),
+      pass: editorControlCount === 10 && await page.getByRole('button', { name: '儲存' }).isVisible() && await page.getByRole('button', { name: '重置', exact: true }).isVisible(),
     };
     await page.getByRole('button', { name: '取消' }).click();
   }
