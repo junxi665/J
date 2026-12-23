@@ -1455,9 +1455,9 @@ export class MiasmaGameEngine {
       // Portrait framing needs a slightly higher, more forward driver eye point:
       // the narrower horizontal field of view otherwise lets the bonnet dominate.
       this.mainCamera.position.set(
-        (isPortrait ? -0.20 : -0.36) + sx * 0.06,
-        (isPortrait ? -0.18 : -0.18) + sy * 0.05,
-        isPortrait ? 0.12 : 0.35
+        (isPortrait ? -0.10 : -0.36) + sx * 0.06,
+        (isPortrait ? -0.06 : -0.18) + sy * 0.05,
+        isPortrait ? 0.52 : 0.35
       );
       this.mainCamera.rotation.set(
         this.smoothedPitch + (isPortrait ? -0.04 : 0.02),
