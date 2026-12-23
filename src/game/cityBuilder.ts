@@ -220,6 +220,33 @@ export function buildModularTokyoSkyline(
       pushBox(b.facadeIdx, b.x + offX, b.y, b.z + offZ, b.yaw, b.w * 0.45, hAnnex, b.d * 0.95, b.shade * 0.86);
     }
 
+    // Add restrained architectural articulation so towers read as designed buildings,
+    // not repeated featureless boxes. All details are instanced for mobile performance.
+    const finCount = b.w > 24 ? 4 : 3;
+    const finHeight = Math.max(12, b.h * 0.84);
+    for (let fin = 0; fin < finCount; fin++) {
+      const u = finCount === 1 ? 0 : fin / (finCount - 1) - 0.5;
+      const localX = u * b.w * 0.78;
+      // Front and rear vertical metal mullions.
+      pushBox(b.facadeIdx, b.x + Math.cos(b.yaw) * localX + Math.sin(b.yaw) * (b.d * 0.5 + 0.035),
+        b.y + 1.2, b.z - Math.sin(b.yaw) * localX + Math.cos(b.yaw) * (b.d * 0.5 + 0.035),
+        b.yaw, 0.14, finHeight, 0.13, b.shade * 0.68);
+      pushBox(b.facadeIdx, b.x + Math.cos(b.yaw) * localX - Math.sin(b.yaw) * (b.d * 0.5 + 0.035),
+        b.y + 1.2, b.z - Math.sin(b.yaw) * localX - Math.cos(b.yaw) * (b.d * 0.5 + 0.035),
+        b.yaw, 0.14, finHeight, 0.13, b.shade * 0.62);
+    }
+    // A small mechanical penthouse and parapet details break up the roof silhouette.
+    if (b.h > 48) {
+      const unitW = Math.max(1.4, b.w * 0.16);
+      const unitD = Math.max(1.4, b.d * 0.16);
+      pushBox(b.facadeIdx, b.x - b.w * 0.18, topY + 0.7, b.z, b.yaw, unitW, 1.4, unitD, b.shade * 0.54);
+      pushBox(b.facadeIdx, b.x + b.w * 0.18, topY + 0.55, b.z + b.d * 0.08, b.yaw, unitW * 0.72, 1.1, unitD * 0.72, b.shade * 0.48);
+    }
+    // Sparse illuminated crown bands: architectural accents, not neon outlines.
+    if (b.h > 72 && (Math.round(b.x + b.z) % 3 === 0)) {
+      pushBox(b.facadeIdx, b.x, b.y + b.h * 0.72, b.z, b.yaw, b.w * 0.82, 0.16, b.d * 0.82, b.shade * 1.08);
+    }
+
     if (b.hasCrownTrim) {
       const crownScale = b.archetype === 'stepped' ? 0.54 : b.archetype === 'octagonal' ? 0.74 : 0.78;
       dummy.position.set(b.x, topY - 0.5, b.z);
