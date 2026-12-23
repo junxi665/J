@@ -1439,13 +1439,15 @@ export class MiasmaGameEngine {
       // Eye line is aligned to the imported model's actual driver seat and wheel.
       // Portrait framing needs a slightly higher, more forward driver eye point:
       // the narrower horizontal field of view otherwise lets the bonnet dominate.
+      // Dedicated cockpit coordinates place the driver eye above the seat,
+      // behind the steering wheel, and offset to the left-hand driving position.
       this.mainCamera.position.set(
-        (isPortrait ? -0.06 : -0.36) + sx * 0.06,
-        (isPortrait ? 0.10 : 0.00) + sy * 0.05,
-        isPortrait ? 0.22 : 0.55
+        -0.36 + sx * 0.06,
+        -0.06 + sy * 0.05,
+        0.22
       );
       this.mainCamera.rotation.set(
-        this.smoothedPitch + (isPortrait ? -0.02 : 0.00),
+        this.smoothedPitch,
         -this.smoothedSteer * 0.012,
         latRoll + sz
       );
