@@ -152,6 +152,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
 
   if (name === 'game-mobile-landscape-chase') {
     const heldControls = ['左轉', '右轉', '氮氣', '開火', '煞車', '加速油門'];
+    const touchSession = await context.newCDPSession(page);
     for (const label of heldControls) {
       const control = page.locator(`button[aria-label="${label}"]`);
       const bounds = await control.boundingBox();
@@ -159,15 +160,20 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
         touchControlChecks.push({ label, found: false, pressed: false, released: false, pass: false });
         continue;
       }
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-      await page.mouse.down();
-      await page.waitForTimeout(90);
+      const x = bounds.x + bounds.width / 2;
+      const y = bounds.y + bounds.height / 2;
+      await touchSession.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y, id: 1, radiusX: 3, radiusY: 3, force: 1 }],
+      });
+      await page.waitForTimeout(120);
       const pressed = await control.getAttribute('aria-pressed');
-      await page.mouse.up();
-      await page.waitForTimeout(90);
+      await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(120);
       const released = await control.getAttribute('aria-pressed');
       touchControlChecks.push({ label, found: true, pressed: pressed === 'true', released: released === 'false', pass: pressed === 'true' && released === 'false' });
     }
+    await touchSession.detach();
   }
 
   const result = {
