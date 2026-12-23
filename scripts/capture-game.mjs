@@ -116,6 +116,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     const optionCount = await fpsOptions.count();
     const availableFps = await fpsOptions.evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('data-testid')?.replace('fps-option-', ''))));
     const measuredRefreshRate = await page.locator('[data-testid="measured-refresh-rate"]').innerText();
+    const measuredRate = Number(measuredRefreshRate.match(/[0-9]+/)?.[0] || 60);
+    const expectedFps = [30, 60, ...(measuredRate >= 86 ? [90] : []), ...(measuredRate >= 112 ? [120] : [])];
     settingsScreenshot = `${outputDir}/game-mobile-settings-fps.png`;
     await page.screenshot({ path: settingsScreenshot, fullPage: false, animations: 'disabled', timeout: 45000 });
     const optionChecks = [];
@@ -126,7 +128,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
       const selected = await option.getAttribute('aria-pressed');
       optionChecks.push({ fps, currentFps, selected, pass: currentFps.includes(String(fps)) && selected === 'true' });
     }
-    settingsUiCheck = { optionCount, availableFps, measuredRefreshRate, optionChecks, pass: availableFps.includes(30) && availableFps.includes(60) && optionChecks.every(check => check.pass) };
+    const capabilityMatches = JSON.stringify(availableFps) === JSON.stringify(expectedFps);
+    settingsUiCheck = { optionCount, availableFps, expectedFps, measuredRefreshRate, optionChecks, capabilityMatches, pass: capabilityMatches && optionChecks.every(check => check.pass) };
     await page.locator('button[aria-label="關閉設定"]').click();
   }
 

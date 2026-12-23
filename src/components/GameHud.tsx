@@ -308,7 +308,7 @@ export function GameHud({
             }}
             aria-label="按鍵設定"
             title="按鍵設定"
-            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
+            className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/95 text-slate-100 ring-1 ring-white/15 shadow-[0_3px_12px_rgba(0,0,0,0.7)] active:translate-y-px"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
