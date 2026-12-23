@@ -2150,9 +2150,6 @@ export interface WorldTrackObjects {
 
 export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObjects {
   const segs = TRACK_SEGMENTS;
-  const roadPos: number[] = [];
-  const roadUv: number[] = [];
-  const roadIdx: number[] = [];
 
   // Continuous asphalt ribbon follows the sampled track without per-section slabs.
   const roadPos: number[] = [];
