@@ -225,7 +225,7 @@ export function buildModularTokyoSkyline(
     const finCount = b.w > 24 ? 4 : 3;
     const finHeight = Math.max(12, b.h * 0.84);
     for (let fin = 0; fin < finCount; fin++) {
-      const u = finCount === 1 ? 0 : fin / (finCount - 1) - 0.5;
+      const u = fin / (finCount - 1) - 0.5;
       const localX = u * b.w * 0.78;
       // Front and rear vertical metal mullions.
       pushBox(b.facadeIdx, b.x + Math.cos(b.yaw) * localX + Math.sin(b.yaw) * (b.d * 0.5 + 0.035),
