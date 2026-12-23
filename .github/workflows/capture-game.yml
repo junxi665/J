@@ -34,7 +34,7 @@ jobs:
             | tar -xz --strip-components=1
 
       - name: Wait for Render deployment to propagate
-        run: sleep 25
+        run: sleep 90
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

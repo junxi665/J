@@ -1069,22 +1069,26 @@ export class MiasmaGameEngine {
         root.position.z -= center.z;
 
         const interiorName = 'grt_B:lod13_internal_0';
+        // Keep only the verified original cabin mesh and its glazing. The broader
+        // /lod13/ match also exposed the exterior LOD body shell inside the driver
+        // camera, which occluded almost the entire portrait view.
         const keepNames = new Set([
-          'grt_B:lod13',
           interiorName,
           'grt_B:lod10_window_0',
           'grt_B:lod18_glass_surr_0',
           'grt_B:lod18_mirrors_0',
         ]);
         let foundInterior = false;
+        let keptInteriorMeshes = 0;
         root.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
-          const meshIdentity = `${node.name || ''} ${node.geometry?.name || ''}`;
-          const vertexCount = node.geometry?.attributes?.position?.count ?? 0;
-          const isOriginalCabinMesh = /lod13/i.test(meshIdentity) || vertexCount === 10287;
+          const isOriginalCabinMesh = node.name === interiorName || node.geometry?.name === interiorName;
           const keep = isOriginalCabinMesh || keepNames.has(node.name);
           node.visible = keep;
-          if (isOriginalCabinMesh) foundInterior = true;
+          if (isOriginalCabinMesh) {
+            foundInterior = true;
+            keptInteriorMeshes += 1;
+          }
           node.castShadow = false;
           node.receiveShadow = false;
           if (node.material) {
@@ -1118,6 +1122,7 @@ export class MiasmaGameEngine {
         console.info('[R35] cockpit interior loaded (original imported model)', {
           asset: '2013_nissan_gt-r_black_edition_coupe.glb',
           interiorMesh: interiorName,
+          visibleInteriorMeshes: keptInteriorMeshes,
           scale,
         });
       },
@@ -1435,13 +1440,23 @@ export class MiasmaGameEngine {
       // The model's normalized ground plane is at -1.27 relative to the rig;
       // this eye height places the view around the driver's seated eye line.
       // Eye line is aligned to the imported model's actual driver seat and wheel.
-      this.mainCamera.position.set(-0.36 + sx * 0.06, (isPortrait ? -0.10 : -0.18) + sy * 0.05, isPortrait ? 0.78 : 0.45);
-      this.mainCamera.rotation.set(this.smoothedPitch + 0.08, -this.smoothedSteer * 0.012, latRoll + sz);
+      // Portrait framing needs a slightly higher, more forward driver eye point:
+      // the narrower horizontal field of view otherwise lets the bonnet dominate.
+      this.mainCamera.position.set(
+        (isPortrait ? -0.20 : -0.36) + sx * 0.06,
+        (isPortrait ? 0.08 : -0.18) + sy * 0.05,
+        isPortrait ? 0.34 : 0.45
+      );
+      this.mainCamera.rotation.set(
+        this.smoothedPitch + (isPortrait ? 0.14 : 0.08),
+        -this.smoothedSteer * 0.012,
+        latRoll + sz
+      );
     }
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 78 : 72) : this.cameraMode === 'cockpit' ? 72 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 84 : 72) : this.cameraMode === 'cockpit' ? 72 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
