@@ -2459,7 +2459,8 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   roadStuds.computeBoundingSphere();
   environmentProps.add(roadStuds);
 
-  // Raised concrete shoulder drainage curbs running cleanly along both concrete barrier toes
+  // Raised concrete shoulder drainage curbs: inner edge starts just outside the road;
+  // outer edge meets the guardrail toe without covering the painted shoulder line.
   const curbSegs = 280;
   const curbGeo = new THREE.BoxGeometry(0.46, 0.18, TRACK_LENGTH / curbSegs + 0.25);
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x3b4149, roughness: 0.92, metalness: 0.08 });
@@ -2471,9 +2472,9 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
     const yaw = Math.atan2(sm.tx, sm.tz);
     for (const side of [-1, 1]) {
       dummy.position.set(
-        sm.x + sm.rx * side * (ROAD_HALF_WIDTH - 0.14),
+        sm.x + sm.rx * side * (ROAD_HALF_WIDTH + 0.19),
         sm.y + 0.09,
-        sm.z + sm.rz * side * (ROAD_HALF_WIDTH - 0.14)
+        sm.z + sm.rz * side * (ROAD_HALF_WIDTH + 0.19)
       );
       dummy.rotation.set(0, yaw, 0);
       dummy.scale.set(1, 1, 1);

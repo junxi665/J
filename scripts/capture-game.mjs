@@ -11,9 +11,12 @@ const browser = await chromium.launch({ headless: true });
 const results = [];
 
 function measureForwardView(png, cameraView, viewport) {
-  if (cameraView !== 'cockpit' || viewport.width >= viewport.height) return null;
-  const x0 = Math.floor(png.width * 0.15), x1 = Math.ceil(png.width * 0.85);
-  const y0 = Math.floor(png.height * 0.20), y1 = Math.ceil(png.height * 0.60);
+  if (cameraView !== 'cockpit') return null;
+  const portrait = viewport.width < viewport.height;
+  const x0 = Math.floor(png.width * (portrait ? 0.15 : 0.18));
+  const x1 = Math.ceil(png.width * (portrait ? 0.85 : 0.82));
+  const y0 = Math.floor(png.height * (portrait ? 0.16 : 0.12));
+  const y1 = Math.ceil(png.height * 0.62);
   let sum = 0, sumSq = 0, dark = 0, count = 0;
   for (let y = y0; y < y1; y += 2) {
     for (let x = x0; x < x1; x += 2) {

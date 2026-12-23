@@ -134,18 +134,9 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   rbctx.fillStyle = '#808080';
   rbctx.fillRect(0, 0, 512, 256);
 
-  // A continuous asphalt field: no rumble-strip grooves, concrete shoulder bands,
-  // center double-yellow divider, or painted arrows baked into the surface.
-  // Lane and edge markings are kept subtle and separate from the asphalt grain.
-  rctx.fillStyle = 'rgba(232, 238, 244, 0.72)';
-  rctx.fillRect(58, 0, 9, 512);
-  rctx.fillRect(957, 0, 9, 512);
-  // Side lane dashes
-  rctx.fillStyle = 'rgba(218, 228, 238, 0.56)';
-  for (let y = 14; y < 512; y += 128) {
-    rctx.fillRect(280, y, 9, 60);
-    rctx.fillRect(735, y, 9, 60);
-  }
+  // The road texture carries asphalt grain and subtle directional arrows only.
+  // Lane dividers and shoulder lines are generated once as 3D geometry in models.ts,
+  // avoiding duplicate parallel markings from the texture map.
 
   // Painted directional white highway arrows (pointing forward along traffic lane)
   const drawLaneArrow = (ax: number, ay: number) => {
