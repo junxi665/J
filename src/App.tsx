@@ -29,6 +29,8 @@ export default function App() {
   const [controlLayout, setControlLayout] = useState<ControlLayoutMap>(() => loadControlLayout());
   const [editingControls, setEditingControls] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [supportedFps, setSupportedFps] = useState<TargetFps[]>([30, 60]);
+  const [measuredRefreshRate, setMeasuredRefreshRate] = useState(60);
   const [targetFps, setTargetFps] = useState<TargetFps>(() => {
     if (typeof window === 'undefined') return 60;
     const stored = Number(window.localStorage.getItem('j-target-fps'));
@@ -37,6 +39,38 @@ export default function App() {
   });
   const resumeAfterSettingsRef = useRef(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    // Measure the browser's real animation callback cadence before advertising
+    // high-FPS caps. This is intentionally conservative: a 60 Hz browser loop
+    // must never show 90/120 as if those modes were available.
+    let frameId = 0;
+    let previous = 0;
+    const intervals: number[] = [];
+    const measure = (timestamp: number) => {
+      if (previous > 0) intervals.push(timestamp - previous);
+      previous = timestamp;
+      if (intervals.length < 72) {
+        frameId = window.requestAnimationFrame(measure);
+        return;
+      }
+      const sorted = intervals.slice(8).sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)] || 16.67;
+      const rate = Math.min(240, Math.max(1, 1000 / median));
+      const supported: TargetFps[] = [30, 60];
+      if (rate >= 86) supported.push(90);
+      if (rate >= 112) supported.push(120);
+      setMeasuredRefreshRate(rate);
+      setSupportedFps(supported);
+      setTargetFps((current) => {
+        const next = supported.includes(current) ? current : supported[supported.length - 1];
+        window.localStorage.setItem('j-target-fps', String(next));
+        return next;
+      });
+    };
+    frameId = window.requestAnimationFrame(measure);
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -101,6 +135,7 @@ export default function App() {
   };
 
   const handleTargetFpsChange = (fps: TargetFps) => {
+    if (!supportedFps.includes(fps)) return;
     setTargetFps(fps);
     engineRef.current?.setTargetFPS(fps);
     window.localStorage.setItem('j-target-fps', String(fps));
@@ -162,6 +197,8 @@ export default function App() {
       {showSettings && (
         <GameSettingsModal
           targetFps={targetFps}
+          supportedFps={supportedFps}
+          measuredRefreshRate={measuredRefreshRate}
           onSelectFps={handleTargetFpsChange}
           onClose={closeSettings}
         />

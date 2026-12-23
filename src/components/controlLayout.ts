@@ -46,19 +46,19 @@ export const CONTROL_IDS: ControlId[] = [
 ];
 
 export const DEFAULT_CONTROL_LAYOUT: ControlLayoutMap = {
-  sideswipeL: { xPct: 12, yPct: 80, scale: 0.94, opacity: 0.94 },
-  sideswipeR: { xPct: 30, yPct: 80, scale: 0.94, opacity: 0.94 },
-  left: { xPct: 12, yPct: 90.5, scale: 0.96, opacity: 0.94 },
-  right: { xPct: 30, yPct: 90.5, scale: 0.96, opacity: 0.94 },
-  pulse: { xPct: 49, yPct: 79, scale: 0.9, opacity: 0.94 },
-  weapon: { xPct: 62.5, yPct: 79, scale: 0.9, opacity: 0.94 },
-  nitro: { xPct: 76.5, yPct: 76.5, scale: 0.92, opacity: 0.94 },
-  fire: { xPct: 90.5, yPct: 75.5, scale: 0.94, opacity: 0.94 },
-  brake: { xPct: 70, yPct: 90.5, scale: 0.94, opacity: 0.94 },
-  gas: { xPct: 89, yPct: 89.5, scale: 0.94, opacity: 0.94 },
+  sideswipeL: { xPct: 12, yPct: 73, scale: 0.88, opacity: 0.9 },
+  sideswipeR: { xPct: 30, yPct: 73, scale: 0.88, opacity: 0.9 },
+  left: { xPct: 13, yPct: 88, scale: 0.9, opacity: 0.92 },
+  right: { xPct: 30, yPct: 88, scale: 0.9, opacity: 0.92 },
+  pulse: { xPct: 49, yPct: 77, scale: 0.86, opacity: 0.9 },
+  weapon: { xPct: 62.5, yPct: 77, scale: 0.86, opacity: 0.9 },
+  nitro: { xPct: 76.5, yPct: 74, scale: 0.88, opacity: 0.92 },
+  fire: { xPct: 90.5, yPct: 73.5, scale: 0.88, opacity: 0.92 },
+  brake: { xPct: 75, yPct: 88, scale: 0.88, opacity: 0.92 },
+  gas: { xPct: 90.5, yPct: 88, scale: 0.88, opacity: 0.92 },
 };
 
-const STORAGE_KEY = 'paigu_controls_v2';
+const STORAGE_KEY = 'paigu_controls_v3';
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));

@@ -866,7 +866,7 @@ export class MiasmaGameEngine {
   setTargetFPS(fps: number): void {
     const allowed = [30, 60, 90, 120];
     const target = allowed.includes(fps) ? fps : 60;
-    this.frameIntervalMs = 1000 / target;
+    this.frameIntervalMs = Math.max(1000 / target, 1000 / 240);
     this.lastTime = performance.now();
   }
 
