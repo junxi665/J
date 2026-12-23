@@ -107,16 +107,24 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   await page.keyboard.up('ArrowUp');
 
   let settingsUiCheck = null;
+  let settingsScreenshot = null;
   if (name === 'game-mobile-landscape-chase') {
     const settingsButton = page.locator('button[aria-label="遊戲設定"]');
     await settingsButton.click({ timeout: 10000 });
     const fpsOptions = page.locator('[data-testid^="fps-option-"]');
     await page.locator('[data-testid="current-fps"]').waitFor({ state: 'visible', timeout: 10000 });
     const optionCount = await fpsOptions.count();
-    await page.locator('[data-testid="fps-option-60"]').click();
-    const currentFps = await page.locator('[data-testid="current-fps"]').innerText();
-    const selected60 = await page.locator('[data-testid="fps-option-60"]').getAttribute('aria-pressed');
-    settingsUiCheck = { optionCount, currentFps, selected60, pass: optionCount === 4 && currentFps.includes('60') && selected60 === 'true' };
+    settingsScreenshot = `${outputDir}/game-mobile-settings-fps.png`;
+    await page.screenshot({ path: settingsScreenshot, fullPage: false, animations: 'disabled', timeout: 45000 });
+    const optionChecks = [];
+    for (const fps of [30, 60, 90, 120]) {
+      const option = page.locator(`[data-testid="fps-option-${fps}"]`);
+      await option.click();
+      const currentFps = await page.locator('[data-testid="current-fps"]').innerText();
+      const selected = await option.getAttribute('aria-pressed');
+      optionChecks.push({ fps, currentFps, selected, pass: currentFps.includes(String(fps)) && selected === 'true' });
+    }
+    settingsUiCheck = { optionCount, optionChecks, pass: optionCount === 4 && optionChecks.every(check => check.pass) };
     await page.locator('button[aria-label="關閉設定"]').click();
   }
 
@@ -131,6 +139,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     screenshot: screenshotPath,
     visualMetrics,
     settingsUiCheck,
+    settingsScreenshot,
     consoleErrors,
     pageErrors,
     r35AssetResponses,
