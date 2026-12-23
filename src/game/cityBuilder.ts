@@ -40,9 +40,9 @@ export function generateModularSkylineData(
     // Inner expressway corridor: varied mid-rise commercial & slender apartments
     { count: 105, minOff: ROAD_HALF_WIDTH + 20, maxOff: ROAD_HALF_WIDTH + 44, minH: 30, maxH: 76, minW: 13, maxW: 26 },
     // Mid-tier Shibuya / Minato towers: stepped & octagonal skyscrapers
-    { count: 110, minOff: ROAD_HALF_WIDTH + 48, maxOff: ROAD_HALF_WIDTH + 92, minH: 54, maxH: 124, minW: 16, maxW: 32 },
+    { count: 110, minOff: ROAD_HALF_WIDTH + 48, maxOff: ROAD_HALF_WIDTH + 92, minH: 60, maxH: 142, minW: 16, maxW: 32 },
     // Deep Shinjuku / Bayfront megatower skyline: tall landmark spires
-    { count: 75, minOff: ROAD_HALF_WIDTH + 96, maxOff: ROAD_HALF_WIDTH + 168, minH: 82, maxH: 168, minW: 20, maxW: 38 },
+    { count: 92, minOff: ROAD_HALF_WIDTH + 96, maxOff: ROAD_HALF_WIDTH + 168, minH: 92, maxH: 208, minW: 20, maxW: 42 },
   ];
 
   const archetypes: BuildingArchetype[] = ['stepped', 'residential', 'octagonal', 'midrise', 'tapered', 'twist'];
@@ -80,13 +80,14 @@ export function generateModularSkylineData(
       if (overlaps) continue;
 
       const h = zc.minH + Math.pow(rand(), 1.15) * (zc.maxH - zc.minH);
+      const skylineRoll = rand();
       const archIdx =
         zIdx === 2
-          ? rand() < 0.45
-            ? 0
-            : rand() < 0.72
-              ? 2
-              : 1
+          ? skylineRoll < 0.28 ? 0
+            : skylineRoll < 0.48 ? 2
+              : skylineRoll < 0.67 ? 4
+                : skylineRoll < 0.84 ? 5
+                  : 1
           : Math.floor(rand() * archetypes.length);
       const archetype = archetypes[archIdx];
       const facadeIdx = (Math.floor(rand() * 3) % 3) as 0 | 1 | 2;
@@ -120,7 +121,7 @@ export function buildModularTokyoSkyline(
   const specs = generateModularSkylineData(minTrackDist);
   const cityGroup = new THREE.Group();
 
-  const facadeTints = [0x647386, 0x52677d, 0x887b69];
+  const facadeTints = [0x74879b, 0x637b92, 0x998b78];
 
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   boxGeo.translate(0, 0.5, 0);
@@ -294,7 +295,8 @@ export function buildModularTokyoSkyline(
       dummy.scale.set(0.72, 1.12, 1);
       dummy.updateMatrix();
       windowGlassMatrices.push(dummy.matrix.clone());
-      windowGlassColors.push((floor * 13 + col * 7 + Math.round(b.x)) % 6 === 0 ? 0xffc56e : 0x76b9f2);
+      const windowPattern = (floor * 17 + col * 11 + Math.round(b.x * 3) + Math.round(b.z)) % 10;
+      windowGlassColors.push(windowPattern < 3 ? 0x26394b : windowPattern < 6 ? 0xffc56e : 0x88c8f0);
     };
     for (let floor = 0; floor < floors; floor++) {
       for (let col = 0; col < frontColumns; col++) {
