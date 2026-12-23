@@ -110,6 +110,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   let settingsScreenshot = null;
   let controlEditorCheck = null;
   let controlEditorScreenshot = null;
+  let touchControlChecks = [];
   if (name === 'game-mobile-landscape-chase') {
     const settingsButton = page.locator('button[aria-label="遊戲設定"]');
     await settingsButton.click({ timeout: 10000 });
@@ -149,6 +150,26 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     await page.getByRole('button', { name: '取消' }).click();
   }
 
+  if (name === 'game-mobile-landscape-chase') {
+    const heldControls = ['左轉', '右轉', '氮氣', '開火', '煞車', '加速油門'];
+    for (const label of heldControls) {
+      const control = page.locator(`button[aria-label="${label}"]`);
+      const bounds = await control.boundingBox();
+      if (!bounds) {
+        touchControlChecks.push({ label, found: false, pressed: false, released: false, pass: false });
+        continue;
+      }
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(90);
+      const pressed = await control.getAttribute('aria-pressed');
+      await page.mouse.up();
+      await page.waitForTimeout(90);
+      const released = await control.getAttribute('aria-pressed');
+      touchControlChecks.push({ label, found: true, pressed: pressed === 'true', released: released === 'false', pass: pressed === 'true' && released === 'false' });
+    }
+  }
+
   const result = {
     name,
     cameraView,
@@ -163,6 +184,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     settingsScreenshot,
     controlEditorCheck,
     controlEditorScreenshot,
+    touchControlChecks,
     consoleErrors,
     pageErrors,
     r35AssetResponses,
@@ -215,7 +237,8 @@ try {
       )) ||
       (r.visualMetrics && !r.visualMetrics.pass) ||
       (r.settingsUiCheck && !r.settingsUiCheck.pass) ||
-      (r.controlEditorCheck && !r.controlEditorCheck.pass)
+      (r.controlEditorCheck && !r.controlEditorCheck.pass) ||
+      (r.touchControlChecks && r.touchControlChecks.some(check => !check.pass))
     ))
   );
   if (failed) process.exitCode = 1;

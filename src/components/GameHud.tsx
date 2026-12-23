@@ -572,6 +572,7 @@ export function GameHud({
           <button
             type="button"
             aria-label="左轉"
+            aria-pressed={Boolean(pressed.left)}
             {...bindHold('left')}
             style={ctrlStyle('left')}
             className={`pointer-events-auto fixed flex h-[68px] w-[64px] items-center justify-center rounded-l-xl rounded-r-md bg-gradient-to-b from-[#262b33] to-[#101317] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_rgba(0,0,0,0.85)] transition-[filter] duration-75 ${
@@ -587,6 +588,7 @@ export function GameHud({
           <button
             type="button"
             aria-label="右轉"
+            aria-pressed={Boolean(pressed.right)}
             {...bindHold('right')}
             style={ctrlStyle('right')}
             className={`pointer-events-auto fixed flex h-[68px] w-[64px] items-center justify-center rounded-r-xl rounded-l-md bg-gradient-to-b from-[#262b33] to-[#101317] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_rgba(0,0,0,0.85)] transition-[filter] duration-75 ${
@@ -631,6 +633,7 @@ export function GameHud({
           <button
             type="button"
             aria-label="氮氣"
+            aria-pressed={Boolean(pressed.nitro)}
             {...bindHold('nitro')}
             style={ctrlStyle('nitro')}
             className={`pointer-events-auto fixed flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-b from-[#20262e] to-[#0e1217] shadow-[0_4px_12px_rgba(0,0,0,0.85)] transition-[filter] duration-75 ${
@@ -657,6 +660,7 @@ export function GameHud({
           <button
             type="button"
             aria-label="開火"
+            aria-pressed={Boolean(pressed.fire)}
             {...bindHold('fire')}
             style={ctrlStyle('fire')}
             className={`pointer-events-auto fixed flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-b from-[#7c1419] to-[#3f090c] text-red-100 shadow-[inset_0_1px_0_rgba(255,180,180,0.32),0_4px_14px_rgba(0,0,0,0.88)] transition-[filter] duration-75 ${
@@ -670,6 +674,7 @@ export function GameHud({
           <button
             type="button"
             aria-label="煞車"
+            aria-pressed={Boolean(pressed.brake)}
             {...bindHold('brake')}
             style={ctrlStyle('brake')}
             className={`pointer-events-auto fixed h-[60px] w-[56px] rounded-md bg-gradient-to-b from-[#3d424a] via-[#1c1f24] to-[#0d0f12] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_18px_rgba(0,0,0,0.9)] transition-[filter] duration-75 ${
@@ -691,6 +696,7 @@ export function GameHud({
           <button
             type="button"
             aria-label="加速油門"
+            aria-pressed={Boolean(pressed.throttle)}
             {...bindHold('throttle')}
             style={ctrlStyle('gas')}
             className={`pointer-events-auto fixed h-[88px] w-[54px] rounded-t-lg rounded-b-md bg-gradient-to-b from-[#666e7a] via-[#323842] to-[#14171c] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_22px_rgba(0,0,0,0.92)] transition-[filter] duration-75 ${
