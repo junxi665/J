@@ -1,4 +1,4 @@
-name: Capture live game screenshots
+name: Capture mobile game branch screenshots
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-game-capture-v7
+  group: mobile-game-capture-v8
   cancel-in-progress: true
 
 jobs:
@@ -58,20 +58,11 @@ jobs:
           OUTPUT_DIR: artifacts/local
         run: node scripts/capture-game.mjs
 
-      - name: Wait for Render deployment to propagate
-        run: sleep 90
-
-      - name: Capture deployed live game on mobile viewports
-        env:
-          GAME_URL: https://miasma-mile.onrender.com
-          OUTPUT_DIR: artifacts/live
-        run: node scripts/capture-game.mjs
-
       - name: Upload screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: miasma-mile-live-screenshots
+          name: miasma-mile-branch-screenshots
           path: artifacts/
           if-no-files-found: warn
           retention-days: 14
