@@ -57,7 +57,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   });
   // Capture the actual launch grid, not a late frame after the opponents have spread out.
   // Wait for the uploaded R35 model to finish loading, then allow one second for the scene to settle.
-  await Promise.race([Promise.all([r35Loaded, r35CockpitLoaded]), page.waitForTimeout(18000)]);
+  const requiredAssets = cameraView === 'cockpit' ? Promise.all([r35Loaded, r35CockpitLoaded]) : r35Loaded;
+  await Promise.race([requiredAssets, page.waitForTimeout(18000)]);
   // Exercise the live simulation before capture: autostart alone leaves the car stationary.
   await page.keyboard.down('ArrowUp');
   await page.keyboard.down('ShiftLeft');
@@ -75,6 +76,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
 
   const result = {
     name,
+    cameraView,
     url: url.toString(),
     httpStatus: response?.status() ?? null,
     pageTitle: title,
@@ -100,7 +102,7 @@ try {
   await capture('game-mobile-portrait-chase', { width: 390, height: 844 }, true, 'chase');
   await capture('game-mobile-portrait-cockpit', { width: 390, height: 844 }, true, 'cockpit');
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
-  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || !r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')));
+  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))));
   if (failed) process.exitCode = 1;
 } finally {
   await browser.close();
