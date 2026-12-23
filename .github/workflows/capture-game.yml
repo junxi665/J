@@ -30,8 +30,9 @@ jobs:
         run: |
           curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/junxi665/J/tarball/main \
+            https://api.github.com/repos/junxi665/J/tarball/${GITHUB_SHA} \
             | tar -xz --strip-components=1
+          test -f package.json && test -f src/App.tsx && test -f scripts/capture-game.mjs
 
       - name: Wait for Render deployment to propagate
         run: sleep 90
