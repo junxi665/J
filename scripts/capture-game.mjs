@@ -207,7 +207,7 @@ try {
     !r.httpStatus || r.httpStatus >= 400 ||
     (r.name !== 'game-mobile-main-menu' && (
       !r.canvasVisible || r.pageErrors.length > 0 ||
-      !r.r35AssetResponses.some(a => a.status === 200 && /\\/r35\\.glb/i.test(a.url)) ||
+      !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) ||
       !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) ||
       (r.cameraView === 'cockpit' && (
         !r.cockpitAssetResponses.some(a => a.status === 200) ||
