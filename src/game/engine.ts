@@ -1068,15 +1068,15 @@ export class MiasmaGameEngine {
         root.position.y -= scaledBounds.min.y;
         root.position.z -= center.z;
 
-        const interiorName = 'grt_B:lod13_internal_0';
-        // Keep only the verified original cabin mesh and its glazing. The broader
-        // /lod13/ match also exposed the exterior LOD body shell inside the driver
-        // camera, which occluded almost the entire portrait view.
+        // GLTFLoader normalizes the source node names (the colon in the source
+        // inspection labels is removed). Match the runtime names reported by the
+        // loaded 2013 GLB, not the source-export labels.
+        const interiorName = 'grt_Blod13_internal_0';
         const keepNames = new Set([
           interiorName,
-          'grt_B:lod10_window_0',
-          'grt_B:lod18_glass_surr_0',
-          'grt_B:lod18_mirrors_0',
+          'grt_Blod10_window_0',
+          'grt_Blod18_glass_surr_0',
+          'grt_Blod18_mirrors_0',
         ]);
         let foundInterior = false;
         let keptInteriorMeshes = 0;
@@ -1110,6 +1110,9 @@ export class MiasmaGameEngine {
         if (!foundInterior) {
           const meshNames: string[] = [];
           root.traverse((node) => { if (node instanceof THREE.Mesh) meshNames.push(`${node.name} | ${node.geometry?.name || ''}`); });
+          this.r35CockpitLoading = false;
+          this.r35CockpitLoaded = false;
+          this.r35CockpitInterior.visible = false;
           console.error('[R35 cockpit] Original interior mesh was not found.', meshNames);
           return;
         }
@@ -1444,11 +1447,11 @@ export class MiasmaGameEngine {
       // the narrower horizontal field of view otherwise lets the bonnet dominate.
       this.mainCamera.position.set(
         (isPortrait ? -0.20 : -0.36) + sx * 0.06,
-        (isPortrait ? 0.08 : -0.18) + sy * 0.05,
-        isPortrait ? 0.34 : 0.45
+        (isPortrait ? -0.05 : -0.18) + sy * 0.05,
+        isPortrait ? 0.35 : 0.45
       );
       this.mainCamera.rotation.set(
-        this.smoothedPitch + (isPortrait ? 0.14 : 0.08),
+        this.smoothedPitch + (isPortrait ? 0.10 : 0.08),
         -this.smoothedSteer * 0.012,
         latRoll + sz
       );
