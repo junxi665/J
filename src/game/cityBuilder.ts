@@ -62,11 +62,14 @@ export function generateModularSkylineData(
       const clearance = ROAD_HALF_WIDTH + 17 + Math.hypot(w, d) * 0.52;
       if (minTrackDist(bx, bz) < clearance) continue;
 
-      // Also avoid direct overlap with previously placed buildings in nearby grid
+      // Prevent overlaps across every generation zone, not just the last 36
+      // accepted towers. Circumscribed footprints remain conservative for rotated
+      // rectangles, so towers cannot clip each other when zone batches meet.
       let overlaps = false;
-      for (let j = specs.length - 1; j >= Math.max(0, specs.length - 36); j--) {
+      const candidateRadius = Math.hypot(w, d) * 0.5;
+      for (let j = specs.length - 1; j >= 0; j--) {
         const other = specs[j];
-        const minSep = (Math.max(w, d) + Math.max(other.w, other.d)) * 0.56 + 4;
+        const minSep = candidateRadius + Math.hypot(other.w, other.d) * 0.5 + 1.5;
         const dx = bx - other.x;
         const dz = bz - other.z;
         if (dx * dx + dz * dz < minSep * minSep) {

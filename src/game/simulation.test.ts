@@ -273,4 +273,17 @@ test('modular Tokyo skyline generates varied non-clipping building archetypes an
     assert.ok(dist >= ROAD_HALF_WIDTH + 17, `tower clipped expressway clearance: ${dist}`);
   }
   assert.ok(maxH - minH > 60, `expected dramatic height diversity (>60m spread), got ${maxH - minH}`);
+
+  // The generated footprint circles are deliberately non-overlapping, including
+  // buildings accepted in different distance zones.
+  for (let i = 0; i < specs.length; i++) {
+    const a = specs[i];
+    const radiusA = Math.hypot(a.w, a.d) * 0.5;
+    for (let j = 0; j < i; j++) {
+      const b = specs[j];
+      const minSep = radiusA + Math.hypot(b.w, b.d) * 0.5 + 1.5;
+      const distance = Math.hypot(a.x - b.x, a.z - b.z);
+      assert.ok(distance >= minSep - 1e-4, `tower footprints overlap: ${i} and ${j}, distance=${distance}, min=${minSep}`);
+    }
+  }
 });
