@@ -1077,7 +1077,8 @@ export class MiasmaGameEngine {
         root.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
           const meshIdentity = `${node.name || ''} ${node.geometry?.name || ''}`;
-          const isOriginalCabinMesh = /lod13/i.test(meshIdentity);
+          const vertexCount = node.geometry?.attributes?.position?.count ?? 0;
+          const isOriginalCabinMesh = /lod13/i.test(meshIdentity) || vertexCount === 10287;
           const keep = isOriginalCabinMesh || keepNames.has(node.name);
           node.visible = keep;
           if (isOriginalCabinMesh) foundInterior = true;
