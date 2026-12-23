@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '2013_nissan_gt-r_black_edition_coupe.glb'
+      - 'public/R35_Cockpit.glb'
       - '.github/workflows/inspect-r35-2013.yml'
       - 'src/game/engine.ts'
 permissions:
@@ -17,8 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Download model from repository
-        run: curl -fL https://raw.githubusercontent.com/junxi665/J/main/2013_nissan_gt-r_black_edition_coupe.glb -o 2013_nissan_gt-r_black_edition_coupe.glb
+      - name: Download both R35 model assets
+        run: |
+          curl -fL https://raw.githubusercontent.com/junxi665/J/${GITHUB_SHA}/2013_nissan_gt-r_black_edition_coupe.glb -o R35_2013.glb
+          curl -fL https://raw.githubusercontent.com/junxi665/J/${GITHUB_SHA}/public/R35_Cockpit.glb -o R35_Cockpit.glb
       - name: Inspect GLB structure and geometry
         run: |
           python -m pip install --quiet pygltflib trimesh networkx
@@ -26,7 +29,27 @@ jobs:
           import json, os
           from pygltflib import GLTF2
           import trimesh
-          path='2013_nissan_gt-r_black_edition_coupe.glb'
+          reports={}
+          for path in ['R35_2013.glb','R35_Cockpit.glb']:
+            gltf=GLTF2().load(path)
+            scene=trimesh.load(path, force='scene')
+            reports[path]={
+              'bytes':os.path.getsize(path),
+              'scenes':len(gltf.scenes or []),
+              'nodes':len(gltf.nodes or []),
+              'meshes':len(gltf.meshes or []),
+              'materials':[m.name for m in (gltf.materials or [])],
+              'nodeNames':[n.name for n in (gltf.nodes or []) if n.name],
+              'meshNames':[m.name for m in (gltf.meshes or []) if m.name],
+              'geometry':{}
+            }
+            for name, geom in scene.geometry.items():
+              reports[path]['geometry'][name]={
+                'vertices':int(len(geom.vertices)) if hasattr(geom,'vertices') else None,
+                'faces':int(len(geom.faces)) if hasattr(geom,'faces') else None,
+                'bounds':geom.bounds.tolist() if hasattr(geom,'bounds') and geom.bounds is not None else None
+              }
+          path='R35_2013.glb'
           gltf=GLTF2().load(path)
           scene=trimesh.load(path, force='scene')
           internal=scene.geometry.get('grt_B:lod13_internal_0')
@@ -49,7 +72,8 @@ jobs:
             'trimeshGeometryNames':list(scene.geometry.keys()),
             'bounds':scene.bounds.tolist() if scene.bounds is not None else None,
             'extents':scene.extents.tolist() if scene.extents is not None else None,
-            'geometry':{}
+            'geometry':{},
+            'comparison':reports
           }
           for name, geom in scene.geometry.items():
             bounds=geom.bounds.tolist() if hasattr(geom,'bounds') and geom.bounds is not None else None
