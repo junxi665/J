@@ -1467,7 +1467,7 @@ export class MiasmaGameEngine {
       this.mainCamera.position.set(
         -0.36 + sx * 0.06,
         -0.06 + sy * 0.05,
-        0.22
+        isPortrait ? 0.55 : 0.22
       );
       this.mainCamera.rotation.set(
         this.smoothedPitch,
