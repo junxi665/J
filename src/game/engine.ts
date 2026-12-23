@@ -1081,6 +1081,29 @@ export class MiasmaGameEngine {
         root.position.y -= alignedBounds.min.y;
         root.position.z -= center.z;
 
+        // The supplied cockpit GLB's steering-wheel assembly is authored flat in XZ.
+        // Rotate the complete wheel/paddle/button assembly upright around its measured hub.
+        const isSteeringPart = (node: THREE.Object3D) =>
+          /^(R35_Steering_|R35_Paddle_Shifter|R35_GT_R_Wheel_Logo)/.test(node.name);
+        const steeringParts: THREE.Object3D[] = [];
+        root.traverse((node) => {
+          if (!isSteeringPart(node)) return;
+          let parent = node.parent;
+          while (parent && parent !== root) {
+            if (isSteeringPart(parent)) return;
+            parent = parent.parent;
+          }
+          steeringParts.push(node);
+        });
+        if (steeringParts.length > 0) {
+          const steeringAssembly = new THREE.Group();
+          steeringAssembly.position.set(-0.36, 1.045, -0.48);
+          root.add(steeringAssembly);
+          root.updateMatrixWorld(true);
+          steeringParts.forEach((part) => steeringAssembly.attach(part));
+          steeringAssembly.rotation.x = Math.PI / 2;
+        }
+
         let meshCount = 0;
         root.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
