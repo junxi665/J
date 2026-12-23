@@ -2154,58 +2154,28 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   const roadUv: number[] = [];
   const roadIdx: number[] = [];
 
-  // Full 3D beveled trapezoidal concrete New Jersey barrier side walls (inner slope + top cap + outer slope!)
-  const barrierLPos: number[] = [];
-  const barrierLUv: number[] = [];
-  const barrierRPos: number[] = [];
-  const barrierRUv: number[] = [];
-  const barrierIdx: number[] = [];
+  // Continuous asphalt ribbon follows the sampled track without per-section slabs.
+  const roadPos: number[] = [];
+  const roadUv: number[] = [];
+  const roadIdx: number[] = [];
+  const leftRailPoints: THREE.Vector3[] = [];
+  const rightRailPoints: THREE.Vector3[] = [];
 
   for (let i = 0; i <= segs; i++) {
     const frac = i / segs;
-    const s = frac * TRACK_LENGTH;
-    const sm = sampleTrack(s);
+    const sm = sampleTrack(frac * TRACK_LENGTH);
     const lx = sm.x - sm.rx * ROAD_HALF_WIDTH;
     const lz = sm.z - sm.rz * ROAD_HALF_WIDTH;
     const rx = sm.x + sm.rx * ROAD_HALF_WIDTH;
     const rz = sm.z + sm.rz * ROAD_HALF_WIDTH;
-
     roadPos.push(lx, sm.y + 0.05, lz, rx, sm.y + 0.05, rz);
     roadUv.push(0, frac * (TRACK_LENGTH / 14), 1, frac * (TRACK_LENGTH / 14));
-
-    const uLen = frac * (TRACK_LENGTH / 7.5);
-    // 4 vertices per cross section: inner flared toe -> inner sloped ridge -> outer top lip -> outer base toe
-    const dToeIn = ROAD_HALF_WIDTH + 0.02;
-    const dTopIn = ROAD_HALF_WIDTH + 0.16;
-    const dTopOut = ROAD_HALF_WIDTH + 0.28;
-    const dToeOut = ROAD_HALF_WIDTH + 0.42;
-    barrierLPos.push(
-      sm.x - sm.rx * dToeIn, sm.y + 0.04, sm.z - sm.rz * dToeIn,
-      sm.x - sm.rx * dTopIn, sm.y + 0.78, sm.z - sm.rz * dTopIn,
-      sm.x - sm.rx * dTopOut, sm.y + 0.78, sm.z - sm.rz * dTopOut,
-      sm.x - sm.rx * dToeOut, sm.y + 0.02, sm.z - sm.rz * dToeOut
-    );
-    barrierLUv.push(uLen, 0, uLen, 0.45, uLen, 0.65, uLen, 1);
-
-    barrierRPos.push(
-      sm.x + sm.rx * dToeIn, sm.y + 0.04, sm.z + sm.rz * dToeIn,
-      sm.x + sm.rx * dTopIn, sm.y + 0.78, sm.z + sm.rz * dTopIn,
-      sm.x + sm.rx * dTopOut, sm.y + 0.78, sm.z + sm.rz * dTopOut,
-      sm.x + sm.rx * dToeOut, sm.y + 0.02, sm.z + sm.rz * dToeOut
-    );
-    barrierRUv.push(uLen, 0, uLen, 0.45, uLen, 0.65, uLen, 1);
-
     if (i < segs) {
       const a = i * 2;
       roadIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      const ba = i * 4;
-      const bb = (i + 1) * 4;
-      barrierIdx.push(
-        ba, ba + 1, bb, bb, ba + 1, bb + 1,
-        ba + 1, ba + 2, bb + 1, bb + 1, ba + 2, bb + 2,
-        ba + 2, ba + 3, bb + 2, bb + 2, ba + 3, bb + 3
-      );
     }
+    leftRailPoints.push(new THREE.Vector3(sm.x - sm.rx * (ROAD_HALF_WIDTH + 0.42), sm.y + 0.54, sm.z - sm.rz * (ROAD_HALF_WIDTH + 0.42)));
+    rightRailPoints.push(new THREE.Vector3(sm.x + sm.rx * (ROAD_HALF_WIDTH + 0.42), sm.y + 0.54, sm.z + sm.rz * (ROAD_HALF_WIDTH + 0.42)));
   }
 
   const roadGeo = new THREE.BufferGeometry();
@@ -2213,75 +2183,37 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUv, 2));
   roadGeo.setIndex(roadIdx);
   roadGeo.computeVertexNormals();
-
-  const roadMat = new THREE.MeshStandardMaterial({
-    map: textures.roadMap,
-    color: 0x555b62,
-    roughness: 0.86,
-    metalness: 0.015,
-    envMapIntensity: 0.22,
-  });
+  const roadMat = new THREE.MeshStandardMaterial({ map: textures.roadMap, color: 0x777b80, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.08 });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
-  roadMesh.receiveShadow = true;
+  roadMesh.receiveShadow = false;
 
-  const concreteMat = new THREE.MeshStandardMaterial({
-    color: 0x555b61,
-    roughness: 0.92,
-    metalness: 0.035,
-    side: THREE.DoubleSide,
-  });
+  // Slim continuous steel crash rails replace the bulky concrete side walls.
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x343b43, metalness: 0.78, roughness: 0.34 });
+  const guardrailLeft = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftRailPoints), segs * 2, 0.055, 6, false), railMat);
+  const guardrailRight = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightRailPoints), segs * 2, 0.055, 6, false), railMat);
 
-  const railLGeo = new THREE.BufferGeometry();
-  railLGeo.setAttribute('position', new THREE.Float32BufferAttribute(barrierLPos, 3));
-  railLGeo.setAttribute('uv', new THREE.Float32BufferAttribute(barrierLUv, 2));
-  railLGeo.setIndex(barrierIdx);
-  railLGeo.computeVertexNormals();
-  const guardrailLeft = new THREE.Mesh(railLGeo, concreteMat);
-
-  const railRGeo = new THREE.BufferGeometry();
-  railRGeo.setAttribute('position', new THREE.Float32BufferAttribute(barrierRPos, 3));
-  railRGeo.setAttribute('uv', new THREE.Float32BufferAttribute(barrierRUv, 2));
-  railRGeo.setIndex(barrierIdx);
-  railRGeo.computeVertexNormals();
-  const guardrailRight = new THREE.Mesh(railRGeo, concreteMat);
-
-  // Heavy concrete barrier top coping posts + glowing curve cat-eye reflector studs
-  const postCount = 720;
-  const postGeo = new THREE.BoxGeometry(0.10, 0.82, 0.10);
-  const railPosts = new THREE.InstancedMesh(
-    postGeo,
-    new THREE.MeshStandardMaterial({ color: 0x35393f, roughness: 0.9, metalness: 0.1 }),
-    postCount
-  );
-  const refGeo = new THREE.BoxGeometry(0.12, 0.10, 0.22);
-  const reflectors = new THREE.InstancedMesh(
-    refGeo,
-    new THREE.MeshBasicMaterial({ color: 0xffffff }),
-    postCount
-  );
+  // Sparse slim steel posts and reflectors; no repeating concrete blocks.
+  const postCount = 240;
+  const postGeo = new THREE.BoxGeometry(0.055, 0.62, 0.055);
+  const railPosts = new THREE.InstancedMesh(postGeo, new THREE.MeshStandardMaterial({ color: 0x454d56, roughness: 0.42, metalness: 0.72 }), postCount);
+  const refGeo = new THREE.BoxGeometry(0.09, 0.055, 0.12);
+  const reflectors = new THREE.InstancedMesh(refGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), postCount);
   const dummy = new THREE.Object3D();
   const colorTmp = new THREE.Color();
-
   for (let i = 0; i < postCount / 2; i++) {
-    const s = (i / (postCount / 2)) * TRACK_LENGTH;
-    const sm = sampleTrack(s);
+    const sm = sampleTrack((i / (postCount / 2)) * TRACK_LENGTH);
     const yaw = Math.atan2(sm.tx, sm.tz);
     for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
       const side = sideIdx === 0 ? -1 : 1;
       const idx = i * 2 + sideIdx;
-      const ox = sm.x + sm.rx * side * (ROAD_HALF_WIDTH + 0.36);
-      const oz = sm.z + sm.rz * side * (ROAD_HALF_WIDTH + 0.36);
-      dummy.position.set(ox, sm.y + 0.40, oz);
+      const ox = sm.x + sm.rx * side * (ROAD_HALF_WIDTH + 0.42);
+      const oz = sm.z + sm.rz * side * (ROAD_HALF_WIDTH + 0.42);
+      dummy.position.set(ox, sm.y + 0.30, oz);
       dummy.rotation.set(0, yaw, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       railPosts.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(
-        sm.x + sm.rx * side * (ROAD_HALF_WIDTH + 0.18),
-        sm.y + 0.72,
-        sm.z + sm.rz * side * (ROAD_HALF_WIDTH + 0.18)
-      );
+      dummy.position.set(ox, sm.y + 0.57, oz);
       dummy.updateMatrix();
       reflectors.setMatrixAt(idx, dummy.matrix);
       colorTmp.setHex(side === -1 ? 0xf59e0b : 0xdc2626);
@@ -2290,7 +2222,6 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   }
   railPosts.computeBoundingSphere();
   reflectors.computeBoundingSphere();
-
   // Track clearance helper so NO Tokyo tower ever sits close to or clips ANY highway curve!
   const trackSamplesXZ: Array<{ x: number; z: number }> = [];
   for (let i = 0; i < 160; i++) {
