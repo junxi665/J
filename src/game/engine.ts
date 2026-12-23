@@ -1105,7 +1105,7 @@ export class MiasmaGameEngine {
         this.r35CockpitInterior.add(root);
         this.r35CockpitLoaded = true;
         this.r35CockpitInterior.visible = this.cameraMode === 'cockpit';
-        console.info('[R35 cockpit] Original imported interior loaded', {
+        console.info('[R35] cockpit interior loaded (original imported model)', {
           asset: '2013_nissan_gt-r_black_edition_coupe.glb',
           interiorMesh: interiorName,
           scale,
