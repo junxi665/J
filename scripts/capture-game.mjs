@@ -4,7 +4,7 @@ import { PNG } from 'pngjs';
 
 const baseUrl = process.env.GAME_URL || 'https://miasma-mile.onrender.com';
 // Live validation includes portrait mobile dimensions to match the phone gameplay viewport.
-const outputDir = 'artifacts';
+const outputDir = process.env.OUTPUT_DIR || 'artifacts';
 await fs.mkdir(outputDir, { recursive: true });
 
 const browser = await chromium.launch({ headless: true });
