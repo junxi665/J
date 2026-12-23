@@ -2180,7 +2180,7 @@ export function buildWorldTrack(textures: ProceduralTexturePack): WorldTrackObje
   roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUv, 2));
   roadGeo.setIndex(roadIdx);
   roadGeo.computeVertexNormals();
-  const roadMat = new THREE.MeshStandardMaterial({ map: textures.roadMap, color: 0x777b80, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.08 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: textures.roadMap, color: 0x3f444a, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.08 });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
   roadMesh.receiveShadow = false;
 
