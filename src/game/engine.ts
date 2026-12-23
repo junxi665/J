@@ -1076,7 +1076,9 @@ export class MiasmaGameEngine {
         const alignedBounds = new THREE.Box3().setFromObject(root);
         const center = alignedBounds.getCenter(new THREE.Vector3());
         root.position.x -= center.x;
-        root.position.y += -1.27 - alignedBounds.min.y;
+        // The parent interior group is already positioned at the vehicle floor (-1.27).
+        // Only lift the asset's own floor to local y=0; do not apply the parent offset twice.
+        root.position.y -= alignedBounds.min.y;
         root.position.z -= center.z;
 
         let meshCount = 0;
