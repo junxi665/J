@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
+import { PNG } from 'pngjs';
 
 const baseUrl = process.env.GAME_URL || 'https://miasma-mile.onrender.com';
 // Live validation includes portrait mobile dimensions to match the phone gameplay viewport.
@@ -8,6 +9,31 @@ await fs.mkdir(outputDir, { recursive: true });
 
 const browser = await chromium.launch({ headless: true });
 const results = [];
+
+function measureForwardView(png, cameraView, viewport) {
+  if (cameraView !== 'cockpit' || viewport.width >= viewport.height) return null;
+  const x0 = Math.floor(png.width * 0.15), x1 = Math.ceil(png.width * 0.85);
+  const y0 = Math.floor(png.height * 0.20), y1 = Math.ceil(png.height * 0.60);
+  let sum = 0, sumSq = 0, dark = 0, count = 0;
+  for (let y = y0; y < y1; y += 2) {
+    for (let x = x0; x < x1; x += 2) {
+      const i = (y * png.width + x) * 4;
+      const luminance = 0.2126 * png.data[i] + 0.7152 * png.data[i + 1] + 0.0722 * png.data[i + 2];
+      sum += luminance; sumSq += luminance * luminance;
+      if (luminance < 16) dark++;
+      count++;
+    }
+  }
+  const meanLuminance = sum / Math.max(1, count);
+  const luminanceStdDev = Math.sqrt(Math.max(0, sumSq / Math.max(1, count) - meanLuminance * meanLuminance));
+  const darkPixelRatio = dark / Math.max(1, count);
+  return {
+    meanLuminance: Number(meanLuminance.toFixed(2)),
+    luminanceStdDev: Number(luminanceStdDev.toFixed(2)),
+    darkPixelRatio: Number(darkPixelRatio.toFixed(4)),
+    pass: meanLuminance >= 5 && luminanceStdDev >= 8 && darkPixelRatio <= 0.92,
+  };
+}
 
 async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const context = await browser.newContext({
@@ -70,7 +96,8 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const screenshotPath = `${outputDir}/${name}.png`;
   // Drop any unresolved remote font faces so screenshot capture cannot wait on them.
   await page.evaluate(() => document.fonts.clear());
-  await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled', timeout: 45000 });
+  const screenshotBuffer = await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled', timeout: 45000 });
+  const visualMetrics = measureForwardView(PNG.sync.read(screenshotBuffer), cameraView, viewport);
   await page.keyboard.up('ShiftLeft');
   await page.keyboard.up('ArrowUp');
 
@@ -83,6 +110,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     canvasCount,
     canvasVisible,
     screenshot: screenshotPath,
+    visualMetrics,
     consoleErrors,
     pageErrors,
     r35AssetResponses,
@@ -102,7 +130,7 @@ try {
   await capture('game-mobile-portrait-chase', { width: 390, height: 844 }, true, 'chase');
   await capture('game-mobile-portrait-cockpit', { width: 390, height: 844 }, true, 'cockpit');
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
-  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))));
+  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\\/r35\\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || (r.cameraView === 'cockpit' && (!r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')))) || (r.visualMetrics && !r.visualMetrics.pass));
   if (failed) process.exitCode = 1;
 } finally {
   await browser.close();

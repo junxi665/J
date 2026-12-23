@@ -42,7 +42,7 @@ jobs:
           node-version: 22
 
       - name: Install Playwright package (browser is preinstalled in the job image)
-        run: npm_config_package_lock=false npm install --no-save --ignore-scripts --legacy-peer-deps --no-audit --no-fund playwright@1.56.1
+        run: npm_config_package_lock=false npm install --no-save --ignore-scripts --legacy-peer-deps --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
 
       - name: Capture live game
         env:

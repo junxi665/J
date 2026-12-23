@@ -25,5 +25,7 @@ jobs:
         run: npm install --no-package-lock --ignore-scripts --legacy-peer-deps --no-audit --no-fund
       - name: TypeScript validation
         run: npm run lint
+      - name: Simulation unit tests
+        run: npm test
       - name: Production build
         run: npm run build
