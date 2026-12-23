@@ -61,10 +61,10 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const r35Loaded = new Promise(resolve => { resolveR35Loaded = resolve; });
   const r35CockpitLoaded = new Promise(resolve => { resolveR35CockpitLoaded = resolve; });
   page.on('response', response => {
-    if (/\/(r35_2013|r35)\.glb$/i.test(new URL(response.url()).pathname)) {
+    if (/\/(r35_2013|r35_cockpit|r35)\\.glb$/i/i.test(new URL(response.url()).pathname)) {
       const asset = { status: response.status(), contentLength: response.headers()['content-length'] || null, url: response.url() };
       r35AssetResponses.push(asset);
-      if (/r35_2013\.glb$/i.test(new URL(response.url()).pathname)) cockpitAssetResponses.push(asset);
+      if (/r35_cockpit\\.glb$/i/i.test(new URL(response.url()).pathname)) cockpitAssetResponses.push(asset);
     }
   });
   page.on('console', message => {

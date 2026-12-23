@@ -1054,58 +1054,43 @@ export class MiasmaGameEngine {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(
-      '/R35_2013.glb?v=8437f5837a8a7c1a96a1d3b77bc9f21412556bb3dfa9acd01c157aae8f463382',
+      '/R35_Cockpit.glb?v=ec30fc67bdc1fb965794e0bf995cc65dd361365758d5614bddfe8230fdf18475',
       (gltf) => {
         const root = gltf.scene;
         root.updateMatrixWorld(true);
         const bounds = new THREE.Box3().setFromObject(root);
         const size = bounds.getSize(new THREE.Vector3());
-        const horizontalLength = Math.max(size.x, size.z);
-        if (!Number.isFinite(horizontalLength) || horizontalLength < 0.001) {
-          console.error('[R35 cockpit] Original model has invalid bounds.');
+        if (!Number.isFinite(size.x) || size.x < 0.5 || size.z < 1) {
+          this.r35CockpitLoading = false;
+          console.error('[R35 cockpit] Dedicated cockpit asset has invalid bounds.', size);
           return;
         }
 
-        const scale = 4.9 / horizontalLength;
+        // This dedicated asset is already authored at vehicle scale. Align its
+        // cabin floor to the same vehicle origin used by the exterior R35 GLB.
         root.rotation.y = Math.PI;
-        root.scale.setScalar(scale);
-        const scaledBounds = new THREE.Box3().setFromObject(root);
-        const center = scaledBounds.getCenter(new THREE.Vector3());
+        root.scale.setScalar(1);
+        root.updateMatrixWorld(true);
+        const alignedBounds = new THREE.Box3().setFromObject(root);
+        const center = alignedBounds.getCenter(new THREE.Vector3());
         root.position.x -= center.x;
-        root.position.y -= scaledBounds.min.y;
+        root.position.y += -1.27 - alignedBounds.min.y;
         root.position.z -= center.z;
 
-        // GLTFLoader normalizes the source node names (the colon in the source
-        // inspection labels is removed). Match the runtime names reported by the
-        // loaded 2013 GLB, not the source-export labels.
-        const interiorName = 'grt_Blod13_internal_0';
-        const keepNames = new Set([
-          interiorName,
-          'grt_Blod10_window_0',
-          'grt_Blod18_glass_surr_0',
-          'grt_Blod18_mirrors_0',
-        ]);
-        let foundInterior = false;
-        let keptInteriorMeshes = 0;
+        let meshCount = 0;
         root.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
-          const isOriginalCabinMesh = node.name === interiorName || node.geometry?.name === interiorName;
-          const keep = isOriginalCabinMesh || keepNames.has(node.name);
-          node.visible = keep;
-          if (isOriginalCabinMesh) {
-            foundInterior = true;
-            keptInteriorMeshes += 1;
-          }
+          meshCount += 1;
           node.castShadow = false;
           node.receiveShadow = false;
           if (node.material) {
             const materials = Array.isArray(node.material) ? node.material : [node.material];
             for (const material of materials) {
               if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-                material.envMapIntensity = 0.45;
-                if (/window|glass/i.test(material.name || node.name)) {
+                material.envMapIntensity = 0.55;
+                if (/windshield|glass/i.test(material.name || node.name)) {
                   material.transparent = true;
-                  material.opacity = 0.18;
+                  material.opacity = /windshield/i.test(material.name || node.name) ? 0.12 : 0.22;
                   material.depthWrite = false;
                   material.side = THREE.DoubleSide;
                   material.needsUpdate = true;
@@ -1114,13 +1099,9 @@ export class MiasmaGameEngine {
             }
           }
         });
-        if (!foundInterior) {
-          const meshNames: string[] = [];
-          root.traverse((node) => { if (node instanceof THREE.Mesh) meshNames.push(`${node.name} | ${node.geometry?.name || ''}`); });
+        if (meshCount < 100) {
           this.r35CockpitLoading = false;
-          this.r35CockpitLoaded = false;
-          this.r35CockpitInterior.visible = false;
-          console.error('[R35 cockpit] Original interior mesh was not found.', meshNames);
+          console.error('[R35 cockpit] Dedicated cabin mesh set is incomplete.', { meshCount });
           return;
         }
 
@@ -1129,11 +1110,11 @@ export class MiasmaGameEngine {
         this.r35CockpitLoaded = true;
         this.r35CockpitLoading = false;
         this.r35CockpitInterior.visible = this.cameraMode === 'cockpit';
-        console.info('[R35] cockpit interior loaded (original imported model)', {
-          asset: '2013_nissan_gt-r_black_edition_coupe.glb',
-          interiorMesh: interiorName,
-          visibleInteriorMeshes: keptInteriorMeshes,
-          scale,
+        console.info('[R35] cockpit interior loaded (dedicated original R35 cockpit asset)', {
+          asset: 'R35_Cockpit.glb',
+          meshes: meshCount,
+          bounds: { width: size.x, height: size.y, length: size.z },
+          scale: 1,
         });
       },
       undefined,
@@ -1141,7 +1122,7 @@ export class MiasmaGameEngine {
         this.r35CockpitLoaded = false;
         this.r35CockpitLoading = false;
         this.r35CockpitInterior.visible = false;
-        console.error('[R35 cockpit] Failed to load original imported interior.', error);
+        console.error('[R35 cockpit] Failed to load dedicated original cockpit asset.', error);
       },
     );
   }
@@ -1456,7 +1437,7 @@ export class MiasmaGameEngine {
       // the narrower horizontal field of view otherwise lets the bonnet dominate.
       this.mainCamera.position.set(
         (isPortrait ? -0.06 : -0.36) + sx * 0.06,
-        (isPortrait ? 0.18 : -0.18) + sy * 0.05,
+        (isPortrait ? 0.02 : -0.18) + sy * 0.05,
         isPortrait ? -0.02 : 0.35
       );
       this.mainCamera.rotation.set(
