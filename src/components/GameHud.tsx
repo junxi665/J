@@ -110,7 +110,7 @@ export function GameHud({
   const hpDanger = hpPct <= 35;
   const vignetteAlpha = Math.min(
     0.78,
-    0.26 + hud.damageFlash * 0.5 + hud.heartbeat * 0.25 + (hpDanger ? 0.16 : 0)
+    0.08 + hud.damageFlash * 0.5 + hud.heartbeat * 0.25 + (hpDanger ? 0.16 : 0)
   );
 
   const speedRatio = Math.min(1, hud.speedKmh / 260);
@@ -162,8 +162,9 @@ export function GameHud({
       <div
         className="fixed inset-0 transition-opacity duration-150"
         style={{
-          background:
-            'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 44%, rgba(6,8,12,0.65) 82%, rgba(118,12,18,0.9) 100%)',
+          background: hpDanger
+            ? 'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 44%, rgba(28,8,12,0.68) 82%, rgba(118,12,18,0.92) 100%)'
+            : 'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 44%, rgba(6,8,12,0.28) 82%, rgba(6,8,12,0.56) 100%)',
           opacity: vignetteAlpha,
         }}
       />
