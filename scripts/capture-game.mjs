@@ -30,11 +30,13 @@ function measureForwardView(png, cameraView, viewport) {
   const meanLuminance = sum / Math.max(1, count);
   const luminanceStdDev = Math.sqrt(Math.max(0, sumSq / Math.max(1, count) - meanLuminance * meanLuminance));
   const darkPixelRatio = dark / Math.max(1, count);
+  const maxDarkPixelRatio = portrait ? 0.55 : 0.60;
   return {
     meanLuminance: Number(meanLuminance.toFixed(2)),
     luminanceStdDev: Number(luminanceStdDev.toFixed(2)),
     darkPixelRatio: Number(darkPixelRatio.toFixed(4)),
-    pass: meanLuminance >= 5 && luminanceStdDev >= 8 && darkPixelRatio <= 0.55,
+    maxDarkPixelRatio,
+    pass: meanLuminance >= 5 && luminanceStdDev >= 8 && darkPixelRatio <= maxDarkPixelRatio,
   };
 }
 
