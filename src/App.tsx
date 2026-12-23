@@ -34,7 +34,7 @@ export default function App() {
   const [targetFps, setTargetFps] = useState<TargetFps>(() => {
     if (typeof window === 'undefined') return 60;
     const stored = Number(window.localStorage.getItem('j-target-fps'));
-    if ([30, 60, 90, 120].includes(stored)) return stored as TargetFps;
+    if ([30, 60].includes(stored)) return stored as TargetFps;
     return window.matchMedia?.('(pointer: coarse)').matches ? 30 : 60;
   });
   const resumeAfterSettingsRef = useRef(false);
@@ -71,6 +71,10 @@ export default function App() {
     frameId = window.requestAnimationFrame(measure);
     return () => window.cancelAnimationFrame(frameId);
   }, []);
+
+  useEffect(() => {
+    engineRef.current?.setTargetFPS(targetFps);
+  }, [targetFps]);
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
