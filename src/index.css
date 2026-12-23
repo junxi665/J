@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: "Oxanium", "Noto Sans TC", sans-serif;
+  --font-body: "Noto Sans TC", sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans TC", monospace;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  background-color: #090d12;
+  color: #e5e9ef;
+  font-family: var(--font-body);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-stroke {
+  text-shadow:
+    0 2px 0 rgba(4, 6, 10, 0.95),
+    0 0 12px rgba(0, 0, 0, 0.85);
+}
+
+.mirror-frame {
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.72),
+    0 10px 28px rgba(0, 0, 0, 0.65);
+}
+
+@keyframes windshieldDrift {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: .58; }
+  48% { transform: translate3d(2px, 9px, 0); opacity: .76; }
+  72% { transform: translate3d(-1px, 15px, 0); opacity: .42; }
+}
+.windshield-drop {
+  animation: windshieldDrift 5.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .windshield-drop { animation: none; }
+}
