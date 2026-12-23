@@ -23,6 +23,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const consoleErrors = [];
   const pageErrors = [];
   const r35AssetResponses = [];
+  const cockpitAssetResponses = [];
   const r35LoadMessages = [];
   let resolveR35Loaded;
   let resolveR35CockpitLoaded;
@@ -30,7 +31,9 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
   const r35CockpitLoaded = new Promise(resolve => { resolveR35CockpitLoaded = resolve; });
   page.on('response', response => {
     if (/\/(r35_2013|r35)\.glb$/i.test(new URL(response.url()).pathname)) {
-      r35AssetResponses.push({ status: response.status(), contentLength: response.headers()['content-length'] || null, url: response.url() });
+      const asset = { status: response.status(), contentLength: response.headers()['content-length'] || null, url: response.url() };
+      r35AssetResponses.push(asset);
+      if (/r35_2013\.glb$/i.test(new URL(response.url()).pathname)) cockpitAssetResponses.push(asset);
     }
   });
   page.on('console', message => {
@@ -81,6 +84,7 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
     consoleErrors,
     pageErrors,
     r35AssetResponses,
+    cockpitAssetResponses,
     r35LoadMessages,
     capturedAt: new Date().toISOString(),
   };
@@ -96,7 +100,7 @@ try {
   await capture('game-mobile-portrait-chase', { width: 390, height: 844 }, true, 'chase');
   await capture('game-mobile-portrait-cockpit', { width: 390, height: 844 }, true, 'cockpit');
   await fs.writeFile(`${outputDir}/capture-report.json`, JSON.stringify(results, null, 2));
-  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')));
+  const failed = results.some(r => !r.httpStatus || r.httpStatus >= 400 || !r.canvasVisible || r.pageErrors.length > 0 || !r.r35AssetResponses.some(a => a.status === 200 && /\/r35\.glb/i.test(a.url)) || !r.r35LoadMessages.some(m => m.includes('GLB vehicle loaded')) || !r.cockpitAssetResponses.some(a => a.status === 200) || !r.r35LoadMessages.some(m => m.includes('cockpit interior loaded')));
   if (failed) process.exitCode = 1;
 } finally {
   await browser.close();
