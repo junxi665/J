@@ -1455,12 +1455,12 @@ export class MiasmaGameEngine {
       // Portrait framing needs a slightly higher, more forward driver eye point:
       // the narrower horizontal field of view otherwise lets the bonnet dominate.
       this.mainCamera.position.set(
-        (isPortrait ? -0.10 : -0.36) + sx * 0.06,
-        (isPortrait ? -0.06 : -0.18) + sy * 0.05,
-        isPortrait ? 0.52 : 0.35
+        (isPortrait ? -0.06 : -0.36) + sx * 0.06,
+        (isPortrait ? 0.18 : -0.18) + sy * 0.05,
+        isPortrait ? -0.02 : 0.35
       );
       this.mainCamera.rotation.set(
-        this.smoothedPitch + (isPortrait ? -0.04 : 0.02),
+        this.smoothedPitch + (isPortrait ? -0.10 : 0.02),
         -this.smoothedSteer * 0.012,
         latRoll + sz
       );
@@ -1468,7 +1468,7 @@ export class MiasmaGameEngine {
 
     // Keep the chase camera's cinematic framing while giving cockpit mode a little
     // more horizontal context for the hood, mirrors and road edges.
-    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 84 : 72) : this.cameraMode === 'cockpit' ? 72 : 62;
+    const baseFov = isPortrait ? (this.cameraMode === 'cockpit' ? 78 : 72) : this.cameraMode === 'cockpit' ? 72 : 62;
     const targetFov = Math.min(85, baseFov + (p.speed / 72) * (this.cameraMode === 'cockpit' ? 2.5 : 11) + (this.state.nitroActive ? 2 : 8));
     if (Math.abs(this.mainCamera.fov - targetFov) > 0.08) {
       this.mainCamera.fov = THREE.MathUtils.damp(this.mainCamera.fov, targetFov, 7, dt);
