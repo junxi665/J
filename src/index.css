@@ -44,48 +44,6 @@ body,
     0 10px 28px rgba(0, 0, 0, 0.65);
 }
 
-.menu-rain-layer {
-  background-image: repeating-linear-gradient(
-    -14deg,
-    transparent 0px,
-    transparent 48px,
-    rgba(205, 224, 245, 0.09) 49px,
-    transparent 50px
-  );
-  background-size: 160px 160px;
-  animation: menu-rain-fall 1.4s linear infinite;
-}
-
-@keyframes menu-rain-fall {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: -38px 160px;
-  }
-}
-
-.menu-btn-sheen {
-  transform: skewX(-24deg);
-  animation: btn-sheen-sweep 4.2s ease-in-out infinite;
-}
-
-@keyframes btn-sheen-sweep {
-  0%, 62% {
-    left: -50%;
-    opacity: 0;
-  }
-  72% {
-    opacity: 1;
-  }
-  92%, 100% {
-    left: 145%;
-    opacity: 0;
-  }
-}
-
-
-
 @keyframes windshieldDrift {
   0%, 100% { transform: translate3d(0, 0, 0); opacity: .58; }
   48% { transform: translate3d(2px, 9px, 0); opacity: .76; }
