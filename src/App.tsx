@@ -47,32 +47,33 @@ export default function App() {
     }
   };
 
-  useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return;
-
-    const autostart =
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('autostart') === '1';
-
+  const createEngine = (autostart = false) => {
+    if (engineRef.current || !mountRef.current) return engineRef.current;
     const engine = new MiasmaGameEngine(
-      container,
+      mountRef.current,
       (snapshot) => setHud(snapshot),
       () => {},
       autostart,
       (mode) => setCameraMode(mode)
     );
     engineRef.current = engine;
-
-    // Deterministic camera selection for the live screenshot workflow.
-    // Normal visits remain in the default chase camera.
     const captureView = new URLSearchParams(window.location.search).get('captureView');
-    if (captureView === 'cockpit') {
-      engine.toggleCameraView();
-    }
+    if (captureView === 'cockpit') engine.toggleCameraView();
+    return engine;
+  };
 
+  const handleStart = () => {
+    const engine = createEngine(false);
+    engine?.startGame();
+  };
+
+  useEffect(() => {
+    // Keep the title page lightweight; only automated captures pre-create the 3D engine.
+    const autostart = typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('autostart') === '1';
+    if (autostart) createEngine(true);
     return () => {
-      engine.dispose();
+      engineRef.current?.dispose();
       engineRef.current = null;
     };
   }, []);
@@ -121,7 +122,7 @@ export default function App() {
         hud={hud}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
-        onStart={() => engineRef.current?.startGame()}
+        onStart={handleStart}
         onOpenControls={openControlEditor}
         onResume={() => engineRef.current?.togglePause()}
         onRestart={() => engineRef.current?.restartGame()}
