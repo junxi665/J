@@ -416,7 +416,6 @@ export class MiasmaGameEngine {
     this.playerRig.add(this.r35Model);
     this.playerRig.add(this.r35CockpitInterior);
     this.loadR35Vehicle();
-    this.loadR35CockpitInterior();
     this.playerRig.add(this.mainCamera);
     this.mainCamera.position.set(0, 1.05, 6.2);
 
@@ -1037,50 +1036,13 @@ export class MiasmaGameEngine {
   }
 
 
-  private loadR35CockpitInterior(): void {
-    const loader = new GLTFLoader();
-    loader.load(
-      '/R35_Cockpit.glb?v=03e7d09665a5417baefc6c8740f32e0981eed3d66504a4c055fc3f45f7d4a454',
-      (gltf) => {
-        const model = gltf.scene;
-        model.name = 'R35_Cockpit_Interior';
-        // Bring the R35 steering rim and spoke assembly slightly toward the driver
-        // so the real wheel remains visible above the mobile HUD in both orientations.
-        model.traverse((node) => {
-          if (/^R35_Steering_(Wheel|Spoke|Button_Pod)/.test(node.name)) {
-            node.position.y += 0.08;
-            node.position.z += 0.15;
-          }
-          if (!(node instanceof THREE.Mesh)) return;
-          node.castShadow = false;
-          node.receiveShadow = false;
-          node.frustumCulled = false;
-        });
-        this.r35CockpitInterior.add(model);
-        this.r35CockpitSteeringWheel = model.getObjectByName('R35_Steering_Wheel_Rim');
-        this.r35CockpitLoaded = true;
-        this.r35CockpitInterior.visible = this.cameraMode === 'cockpit';
-        console.info('[R35] cockpit interior loaded', {
-          steeringWheelFound: Boolean(this.r35CockpitSteeringWheel),
-          meshCount: (() => { let count = 0; model.traverse((node) => { if (node instanceof THREE.Mesh) count++; }); return count; })(),
-        });
-      },
-      undefined,
-      (error) => {
-        this.r35CockpitLoaded = false;
-        this.r35CockpitInterior.visible = false;
-        console.error('[R35] Failed to load cockpit interior GLB.', error);
-      },
-    );
-  }
-
   private loadR35Vehicle(): void {
     const loader = new GLTFLoader();
-    // The uploaded R35 GLB uses EXT_meshopt_compression for its mesh buffers.
+    // Use the user's original R35.glb asset for both exterior and cockpit views.
     // Register the decoder before load() or GLTFLoader rejects the vehicle asset.
     loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(
-      '/R35_2013.glb?v=8437f5837a8a7c1a96a1d3b77bc9f21412556bb3dfa9acd01c157aae8f463382',
+      '/R35.glb?v=1ca64a4bb41ede176ae1ad4d6239ddc0326f784db794448d5f703e950e736280',
       (gltf) => {
         const model = gltf.scene;
         model.name = 'R35_Player_Vehicle';
