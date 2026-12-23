@@ -282,7 +282,7 @@ export function GameHud({
             }}
             aria-label="重置回賽道"
             title="重置回賽道 (T)"
-            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px
+            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
           >
             <CornerUpLeft className="h-3.5 w-3.5" />
           </button>
@@ -295,7 +295,7 @@ export function GameHud({
             }}
             aria-label={cameraMode === 'chase' ? '切換駕駛座視角' : '切換車外追逐視角'}
             title={cameraMode === 'chase' ? '駕駛座視角 (V)' : '車外追逐視角 (V)'}
-            className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/95 text-slate-100 ring-1 ring-white/15 shadow-[0_3px_12px_rgba(0,0,0,0.7)] active:translate-y-px
+            className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/95 text-slate-100 ring-1 ring-white/15 shadow-[0_3px_12px_rgba(0,0,0,0.7)] active:translate-y-px"
           >
             {cameraMode === 'chase' ? <Eye className="h-3.5 w-3.5" /> : <Car className="h-3.5 w-3.5" />}
           </button>
@@ -308,7 +308,7 @@ export function GameHud({
             }}
             aria-label="按鍵設定"
             title="按鍵設定"
-            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px
+            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
@@ -322,7 +322,7 @@ export function GameHud({
             aria-label="遊戲設定"
             title="遊戲設定"
             data-testid="settings-open"
-            className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/95 text-amber-300 ring-1 ring-white/15 shadow-[0_3px_12px_rgba(0,0,0,0.7)] active:translate-y-px
+            className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/95 text-amber-300 ring-1 ring-white/15 shadow-[0_3px_12px_rgba(0,0,0,0.7)] active:translate-y-px"
           >
             <Settings className="h-3.5 w-3.5" />
           </button>
@@ -335,7 +335,7 @@ export function GameHud({
             }}
             aria-label={isFullscreen ? '退出全螢幕' : '進入全螢幕'}
             title={isFullscreen ? '退出全螢幕' : '進入全螢幕'}
-            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px
+            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
           >
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
@@ -347,7 +347,7 @@ export function GameHud({
               onToggleMute();
             }}
             aria-label={hud.muted ? '開啟音效' : '靜音'}
-            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px
+            className="hidden sm:flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/90 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.65)] active:translate-y-px"
           >
             {hud.muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
@@ -359,7 +359,7 @@ export function GameHud({
               onTogglePause();
             }}
             aria-label="暫停遊戲"
-            className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/95 text-slate-100 ring-1 ring-white/15 shadow-[0_3px_12px_rgba(0,0,0,0.7)] active:translate-y-px
+            className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#13171d]/95 text-slate-100 ring-1 ring-white/15 shadow-[0_3px_12px_rgba(0,0,0,0.7)] active:translate-y-px"
           >
             <Pause className="h-3.5 w-3.5" />
           </button>

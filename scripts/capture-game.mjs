@@ -126,7 +126,6 @@ async function capture(name, viewport, isMobile = false, cameraView = 'chase') {
       const selected = await option.getAttribute('aria-pressed');
       optionChecks.push({ fps, currentFps, selected, pass: currentFps.includes(String(fps)) && selected === 'true' });
     }
-    const unsupportedHidden = [90, 120].every((fps) => availableFps.includes(fps) || page.locator(`[data-testid="fps-option-${fps}"]`).count().then((count) => count === 0));
     settingsUiCheck = { optionCount, availableFps, measuredRefreshRate, optionChecks, pass: availableFps.includes(30) && availableFps.includes(60) && optionChecks.every(check => check.pass) };
     await page.locator('button[aria-label="關閉設定"]').click();
   }
