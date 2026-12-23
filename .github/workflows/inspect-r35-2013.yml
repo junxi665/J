@@ -33,7 +33,23 @@ jobs:
           for path in ['R35_2013.glb','R35_Cockpit.glb']:
             gltf=GLTF2().load(path)
             scene=trimesh.load(path, force='scene')
+            node_geometry=[]
+            if path == 'R35_Cockpit.glb':
+              for node_name in scene.graph.nodes_geometry:
+                if not any(k in node_name.lower() for k in ['dashboard','wheel','seat','windshield','mirror','pillar','cabin','console','instrument','glass','footwell']):
+                  continue
+                transform, geometry_name = scene.graph[node_name]
+                geom = scene.geometry[geometry_name]
+                corners = trimesh.bounds.corners(geom.bounds)
+                world = trimesh.transform_points(corners, transform)
+                node_geometry.append({
+                  'node':node_name,
+                  'geometry':geometry_name,
+                  'bounds':[[float(v) for v in world.min(axis=0)],[float(v) for v in world.max(axis=0)]],
+                  'center':[float(v) for v in world.mean(axis=0)]
+                })
             reports[path]={
+              'nodeGeometry':node_geometry,
               'bytes':os.path.getsize(path),
               'scenes':len(gltf.scenes or []),
               'nodes':len(gltf.nodes or []),
